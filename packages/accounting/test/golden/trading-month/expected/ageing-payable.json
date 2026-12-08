@@ -1,0 +1,39 @@
+{
+  "side": "payable",
+  "asOf": "2026-01-31",
+  "basis": "due",
+  "labels": ["current", "0-29", "30-59", "60+"],
+  "parties": [
+    {
+      "buckets": ["20000", "0", "0", "0"],
+      "unapplied": "0",
+      "retention": "0",
+      "advance": "0",
+      "total": "20000",
+      "partyId": "id:1"
+    }
+  ],
+  "totals": {
+    "buckets": ["20000", "0", "0", "0"],
+    "unapplied": "0",
+    "retention": "0",
+    "advance": "0",
+    "total": "20000"
+  },
+  "items": [
+    {
+      "partyId": "id:1",
+      "accountId": "account:2100",
+      "account": "acct:account:2100:party:id:1:cr:id:2",
+      "column": "bucket",
+      "bucket": 0,
+      "documentType": "accounting.purchaseBill",
+      "documentId": "id:2",
+      "number": "PB-FY26-00002",
+      "documentDate": "2026-01-30",
+      "dueDate": "2026-03-01",
+      "days": -29,
+      "amount": "20000"
+    }
+  ]
+}

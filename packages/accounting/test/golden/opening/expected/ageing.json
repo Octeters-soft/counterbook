@@ -1,0 +1,39 @@
+{
+  "side": "receivable",
+  "asOf": "2026-01-31",
+  "basis": "due",
+  "labels": ["current", "30-59", "60+"],
+  "parties": [
+    {
+      "buckets": ["0", "0", "500"],
+      "unapplied": "0",
+      "retention": "0",
+      "advance": "0",
+      "total": "500",
+      "partyId": "id:1"
+    }
+  ],
+  "totals": {
+    "buckets": ["0", "0", "500"],
+    "unapplied": "0",
+    "retention": "0",
+    "advance": "0",
+    "total": "500"
+  },
+  "items": [
+    {
+      "partyId": "id:1",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:dr:id:2",
+      "column": "bucket",
+      "bucket": 2,
+      "documentType": "accounting.openingItem",
+      "documentId": "id:2",
+      "number": "OI-FY26-00001",
+      "documentDate": "2025-11-01",
+      "dueDate": "2025-12-01",
+      "days": 61,
+      "amount": "500"
+    }
+  ]
+}

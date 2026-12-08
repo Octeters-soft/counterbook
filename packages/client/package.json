@@ -1,0 +1,46 @@
+{
+  "name": "@counterbook/client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "counterbook client: a typed client for the HTTP endpoints, with no runtime dependencies.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Octeters-soft/counterbook.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://github.com/Octeters-soft/counterbook/tree/main/packages/client#readme",
+  "bugs": {
+    "url": "https://github.com/Octeters-soft/counterbook/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@counterbook/core": "workspace:*",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

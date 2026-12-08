@@ -1,0 +1,121 @@
+{
+  "columns": [
+    {
+      "asOf": "2026-01-31"
+    },
+    {
+      "asOf": "2026-02-28"
+    }
+  ],
+  "rows": [
+    {
+      "accountId": "account:1000",
+      "code": "1000",
+      "name": "Assets",
+      "type": "asset",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["1115000", "1445000"]
+    },
+    {
+      "accountId": "account:1100",
+      "code": "1100",
+      "name": "Bank",
+      "type": "asset",
+      "subtype": "bank",
+      "parentId": "account:1000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["770000", "1100000"]
+    },
+    {
+      "accountId": "account:1110",
+      "code": "1110",
+      "name": "Cash",
+      "type": "asset",
+      "subtype": "cash",
+      "parentId": "account:1000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["50000", "50000"]
+    },
+    {
+      "accountId": "account:1500",
+      "code": "1500",
+      "name": "Equipment",
+      "type": "asset",
+      "subtype": "fixedAsset",
+      "parentId": "account:1000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["300000", "300000"]
+    },
+    {
+      "accountId": "account:1510",
+      "code": "1510",
+      "name": "Accumulated depreciation",
+      "type": "asset",
+      "subtype": "accumulatedDepreciation",
+      "parentId": "account:1000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["-5000", "-5000"]
+    },
+    {
+      "accountId": "account:2000",
+      "code": "2000",
+      "name": "Liabilities",
+      "type": "liability",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["0", "250000"]
+    },
+    {
+      "accountId": "account:2500",
+      "code": "2500",
+      "name": "Loan",
+      "type": "liability",
+      "subtype": "longTermLiability",
+      "parentId": "account:2000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["0", "250000"]
+    },
+    {
+      "accountId": "account:3000",
+      "code": "3000",
+      "name": "Equity",
+      "type": "equity",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["1000000", "1000000"]
+    },
+    {
+      "accountId": "account:3100",
+      "code": "3100",
+      "name": "Capital",
+      "type": "equity",
+      "subtype": "equity",
+      "parentId": "account:3000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["1000000", "1000000"]
+    }
+  ],
+  "earnings": {
+    "currentYear": ["115000", "195000"],
+    "priorYears": ["0", "0"]
+  },
+  "totals": {
+    "assets": ["1115000", "1445000"],
+    "liabilities": ["0", "250000"],
+    "equity": ["1115000", "1195000"],
+    "liabilitiesAndEquity": ["1115000", "1445000"]
+  }
+}

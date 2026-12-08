@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MIT
+import { posix } from 'node:path';
+import { defineConfig } from 'vitepress';
+
+// The docs site: the Markdown in docs/ and the package READMEs, as they are,
+// plus the API reference TypeDoc writes into reference/api/.
+
+const REPOSITORY = 'https://github.com/Octeters-soft/counterbook';
+
+/**
+ * The same Markdown renders on GitHub and on the site, so its relative links are written for
+ * the repository. On the site: a link to a page under docs/ stays a page, a package README
+ * becomes its /packages/ page, and any other file of the repository opens on GitHub.
+ */
+export function siteLink(href: string, page: string): string {
+  if (/^[a-z]+:|^#|^\//i.test(href)) return href;
+  const [path = '', hash = ''] = href.split(/(?=#)/);
+  // An included README (docs/packages/<name>.md) is written relative to packages/<name>/.
+  const included = /^packages\/([\w-]+)\.md$/.exec(page);
+  const base = included ? `packages/${included[1] ?? ''}` : posix.dirname(`docs/${page}`);
+  const target = posix.normalize(posix.join(base, path));
+  const readme = /^packages\/([\w-]+)\/README(?:\.md)?$/.exec(target);
+  if (readme) return `/packages/${readme[1] ?? ''}${hash}`;
+  if (target.startsWith('docs/') && /\.md$|\/$/.test(target)) {
+    return `/${target.slice('docs/'.length).replace(/(?:README)?\.md$/, '')}${hash}`;
+  }
+  if (target.startsWith('../')) return href;
+  return `${REPOSITORY}/${target.endsWith('/') ? 'tree' : 'blob'}/main/${target}${hash}`;
+}
+
+const packages = [
+  ['counterbook', 'The umbrella package'],
+  ['core', 'core'],
+  ['platform', 'platform'],
+  ['ledger', 'ledger'],
+  ['party', 'party'],
+  ['item', 'item'],
+  ['accounting', 'accounting'],
+  ['inventory', 'inventory'],
+  ['budget', 'budget'],
+  ['procurement', 'procurement'],
+  ['client', 'client'],
+  ['test-utils', 'test-utils'],
+] as const;
+
+const guides = [
+  ['installing', 'Installing'],
+  ['ledger', 'Using the ledger'],
+  ['party', 'Parties'],
+  ['accounting', 'Accounting'],
+  ['item', 'Items'],
+  ['idempotency-and-pii', 'Retries, offline clients and personal data'],
+  ['access-control', 'Access control'],
+  ['approvals', 'Approvals'],
+  ['pii-encryption', 'Encrypting personal data'],
+  ['client', 'The typed client'],
+] as const;
+
+export default defineConfig({
+  title: 'counterbook',
+  description: 'Headless business-core plugins for TypeScript',
+  base: process.env.DOCS_BASE ?? '/',
+  cleanUrls: true,
+  lastUpdated: false,
+  srcExclude: ['node_modules/**', 'scripts/**', 'snippets/**', '.snippets/**'],
+  // The folder indexes are README.md files, so GitHub shows them too.
+  rewrites: {
+    'guides/README.md': 'guides/index.md',
+    'reference/README.md': 'reference/index.md',
+  },
+  markdown: {
+    config(md) {
+      md.core.ruler.push('repository-links', (state) => {
+        const page = (state.env as { relativePath?: string }).relativePath ?? '';
+        for (const token of state.tokens) {
+          for (const child of token.children ?? []) {
+            if (child.type !== 'link_open') continue;
+            const href = child.attrGet('href');
+            if (href) child.attrSet('href', siteLink(href, page));
+          }
+        }
+      });
+    },
+  },
+  themeConfig: {
+    nav: [
+      { text: 'Guides', link: '/guides/installing' },
+      { text: 'Packages', link: '/packages/counterbook' },
+      { text: 'API', link: '/reference/' },
+    ],
+    sidebar: {
+      '/guides/': [
+        {
+          text: 'Guides',
+          items: guides.map(([file, text]) => ({ text, link: `/guides/${file}` })),
+        },
+      ],
+      '/packages/': [
+        {
+          text: 'Packages',
+          items: packages.map(([dir, text]) => ({ text, link: `/packages/${dir}` })),
+        },
+      ],
+    },
+    search: { provider: 'local' },
+    outline: { level: [2, 3] },
+  },
+});

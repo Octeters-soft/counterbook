@@ -1,0 +1,7 @@
+# Reviewers for every change. The organization has no teams yet; when it has a
+# maintainers team, list the team instead of the people.
+*                     @saif-octeters @AbdurRahamanAR @octeters-eng
+
+# The money paths: ledger and accounting changes need a maintainer's review in particular.
+/packages/ledger/     @saif-octeters @AbdurRahamanAR @octeters-eng
+/packages/accounting/ @saif-octeters @AbdurRahamanAR @octeters-eng

@@ -1,0 +1,987 @@
+// SPDX-License-Identifier: MIT
+import { accountingRef, documentPosted } from '@counterbook/accounting';
+import type { SubmissionCheck } from '@counterbook/accounting';
+import { invoiceTaxLine, paymentAllocation, invoice } from '@counterbook/accounting/schema';
+import { budgetRef } from '@counterbook/budget';
+import { Conflict, defineListener, defineService, uuidv7 } from '@counterbook/core';
+import type { ServiceContext } from '@counterbook/core';
+import { Decimal } from '@counterbook/core/money';
+import { inventoryRef } from '@counterbook/inventory';
+import { itemRef } from '@counterbook/item';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+  CONSUMPTION_MAPPING,
+  Dimensions,
+  GRNI_MAPPING,
+  Id,
+  IsoDate,
+  Money,
+  ProcurementInvalid,
+  ProcurementOrderClosed,
+  ProcurementOverbilled,
+  Qty,
+  VARIANCE_MAPPING,
+  billMatched,
+  returnPosted,
+} from './model.js';
+import { postReceiptById } from './receipts.js';
+import {
+  processedBill,
+  billMatch,
+  billMatchLine,
+  goodsReceipt,
+  goodsReceiptLine,
+  purchaseOrder,
+  purchaseOrderLine,
+  supplierReturn,
+  supplierReturnLine,
+} from './schema.js';
+import {
+  budgetAccountId,
+  functionalOf,
+  hashOf,
+  isStock,
+  loadOrder,
+  loadReceipt,
+  lockOrder,
+  majorOf,
+  minorTimes,
+  nextNumber,
+  priceOutside,
+  qtyAdd,
+  qtyGt,
+  receiptCap,
+  receiptLines,
+  returnedOf,
+  sameHash,
+  splitDelta,
+  tolerancesOf,
+} from './support.js';
+
+const BillOut = z.object({
+  matchId: z.string(),
+  billId: z.string(),
+  status: z.string(),
+});
+
+const AccountRef = z.union([
+  z.object({ id: Id }),
+  z.object({ code: z.string().min(1).max(32) }),
+  z.object({ mapping: z.string().min(1).max(128) }),
+]);
+
+function dimsOf(input: Record<string, string> | null | undefined): Record<string, string> {
+  return input ?? {};
+}
+
+async function matchByBill(ctx: ServiceContext, billId: string) {
+  const [row] = await ctx.tx
+    .select()
+    .from(billMatch)
+    .where(and(eq(billMatch.organizationId, ctx.organizationId), eq(billMatch.billId, billId)));
+  return row;
+}
+
+async function matchLinesOf(ctx: ServiceContext, matchId: string) {
+  return ctx.tx.select().from(billMatchLine).where(eq(billMatchLine.billMatchId, matchId));
+}
+
+async function findMatch(ctx: ServiceContext, id: string) {
+  const [row] = await ctx.tx
+    .select()
+    .from(billMatch)
+    .where(and(eq(billMatch.id, id), eq(billMatch.organizationId, ctx.organizationId)));
+  return row;
+}
+
+async function billedIncludingDrafts(ctx: ServiceContext, receiptLineId: string): Promise<string> {
+  const rows = await ctx.tx
+    .select({ qty: billMatchLine.quantity, status: invoice.status })
+    .from(billMatchLine)
+    .innerJoin(billMatch, eq(billMatch.id, billMatchLine.billMatchId))
+    .innerJoin(invoice, eq(invoice.id, billMatch.billId))
+    .where(
+      and(
+        eq(billMatchLine.receiptLineId, receiptLineId),
+        eq(billMatchLine.organizationId, ctx.organizationId),
+      ),
+    );
+  return rows
+    .filter((r) => r.status === 'draft' || r.status === 'submitted' || r.status === 'posted')
+    .reduce((sum, r) => qtyAdd(sum, r.qty), '0');
+}
+
+async function postedBilled(
+  ctx: ServiceContext,
+  receiptLineId: string,
+): Promise<{
+  qty: string;
+  unitPrice: bigint;
+  billId: string | null;
+}> {
+  const rows = await ctx.tx
+    .select({
+      qty: billMatchLine.quantity,
+      unitPrice: billMatchLine.unitPrice,
+      status: invoice.status,
+      billId: billMatch.billId,
+    })
+    .from(billMatchLine)
+    .innerJoin(billMatch, eq(billMatch.id, billMatchLine.billMatchId))
+    .innerJoin(invoice, eq(invoice.id, billMatch.billId))
+    .where(
+      and(
+        eq(billMatchLine.receiptLineId, receiptLineId),
+        eq(billMatchLine.organizationId, ctx.organizationId),
+      ),
+    );
+  const posted = rows.filter((r) => r.status === 'posted');
+  const qty = posted.reduce((sum, r) => qtyAdd(sum, r.qty), '0');
+  const first = posted[0];
+  return { qty, unitPrice: first?.unitPrice ?? 0n, billId: first?.billId ?? null };
+}
+
+export async function priceDecision(
+  ctx: ServiceContext,
+  billId: string,
+): Promise<{ decision: 'proceed' } | { decision: 'hold'; reason: string }> {
+  const match = await matchByBill(ctx, billId);
+  if (!match) return { decision: 'proceed' };
+  const tol = await tolerancesOf(ctx);
+  for (const line of await matchLinesOf(ctx, match.id)) {
+    if (
+      priceOutside(
+        line.orderUnitPrice,
+        line.unitPrice,
+        tol.priceTolerancePct,
+        tol.priceToleranceAmount,
+      )
+    ) {
+      return { decision: 'hold', reason: 'price_variance' };
+    }
+  }
+  return { decision: 'proceed' };
+}
+
+export const priceVarianceCheck: SubmissionCheck = {
+  id: 'procurement.price',
+  documentTypes: ['accounting.purchaseBill'],
+  check: (ctx, subject) => priceDecision(ctx, subject.documentId),
+};
+
+export async function guardSubmit(input: unknown, ctx: ServiceContext): Promise<undefined> {
+  const parsed = z.object({ documentType: z.string(), id: z.uuid() }).safeParse(input);
+  if (!parsed.success || parsed.data.documentType !== 'accounting.purchaseBill') return;
+  const match = await matchByBill(ctx, parsed.data.id);
+  if (!match) return;
+  const tol = await tolerancesOf(ctx);
+  const orderIds = new Set<string>();
+  for (const line of await matchLinesOf(ctx, match.id)) {
+    if (!line.receiptLineId) continue;
+    const [receiptLine] = await ctx.tx
+      .select()
+      .from(goodsReceiptLine)
+      .where(eq(goodsReceiptLine.id, line.receiptLineId));
+    const [receipt] = receiptLine
+      ? await ctx.tx.select().from(goodsReceipt).where(eq(goodsReceipt.id, receiptLine.receiptId))
+      : [];
+    if (receipt?.orderId) orderIds.add(receipt.orderId);
+  }
+  for (const orderId of [...orderIds].sort()) await lockOrder(ctx, orderId);
+  for (const line of await matchLinesOf(ctx, match.id)) {
+    if (line.receiptLineId) {
+      const [receiptLine] = await ctx.tx
+        .select()
+        .from(goodsReceiptLine)
+        .where(eq(goodsReceiptLine.id, line.receiptLineId));
+      if (!receiptLine) continue;
+      const cap = receiptCap(receiptLine.quantityAccepted, tol.receiptTolerancePct);
+      const billed = await billedIncludingDrafts(ctx, line.receiptLineId);
+      if (qtyGt(billed, cap)) {
+        throw new ProcurementOverbilled({ lineId: line.receiptLineId, quantity: billed });
+      }
+    } else if (line.orderLineId) {
+      const [orderLine] = await ctx.tx
+        .select()
+        .from(purchaseOrderLine)
+        .where(eq(purchaseOrderLine.id, line.orderLineId));
+      if (!orderLine) continue;
+      const cap = receiptCap(orderLine.quantity, tol.receiptTolerancePct);
+      if (qtyGt(line.quantity, cap)) {
+        throw new ProcurementOverbilled({ lineId: line.orderLineId, quantity: line.quantity });
+      }
+    }
+  }
+  return undefined;
+}
+
+function withDims<T extends { amount: bigint }>(
+  line: T,
+  dimensions: Record<string, string>,
+): T & { dimensions?: Record<string, string> } {
+  return Object.keys(dimensions).length ? { ...line, dimensions } : line;
+}
+
+async function applyBill(ctx: ServiceContext, billId: string): Promise<void> {
+  const inserted = await ctx.tx
+    .insert(processedBill)
+    .values({ organizationId: ctx.organizationId, billId })
+    .onConflictDoNothing()
+    .returning({ billId: processedBill.billId });
+  if (!inserted.length) return;
+  const match = await matchByBill(ctx, billId);
+  if (!match) return;
+  const lines = await matchLinesOf(ctx, match.id);
+  const tol = await tolerancesOf(ctx);
+  const currency = await functionalOf(ctx);
+  interface Group {
+    itemId: string;
+    locationId: string;
+    delta: bigint;
+    billedQty: string;
+    dimensions: Record<string, string>;
+  }
+  const groups = new Map<string, Group>();
+  let total = 0n;
+  for (const line of lines) {
+    total += line.amount;
+    const receiptLine = line.receiptLineId
+      ? (
+          await ctx.tx
+            .select()
+            .from(goodsReceiptLine)
+            .where(eq(goodsReceiptLine.id, line.receiptLineId))
+        )[0]
+      : undefined;
+    const orderLine = line.orderLineId
+      ? (
+          await ctx.tx
+            .select()
+            .from(purchaseOrderLine)
+            .where(eq(purchaseOrderLine.id, line.orderLineId))
+        )[0]
+      : undefined;
+    const dimensions = dimsOf(orderLine?.dimensions ?? receiptLine?.dimensions);
+    const itemId = receiptLine?.itemId ?? orderLine?.itemId ?? null;
+    const accountId = receiptLine?.accountId ?? orderLine?.accountId ?? null;
+    const stocked = itemId ? await isStock(ctx, itemId) : false;
+    if (receiptLine && stocked && itemId) {
+      const [receipt] = await ctx.tx
+        .select()
+        .from(goodsReceipt)
+        .where(eq(goodsReceipt.id, receiptLine.receiptId));
+      if (receipt?.locationId) {
+        const delta = line.amount - minorTimes(line.quantity, line.orderUnitPrice);
+        const key = `${receipt.locationId}:${itemId}`;
+        const group = groups.get(key) ?? {
+          itemId,
+          locationId: receipt.locationId,
+          delta: 0n,
+          billedQty: '0',
+          dimensions,
+        };
+        group.delta += delta;
+        group.billedQty = qtyAdd(group.billedQty, line.quantity);
+        groups.set(key, group);
+      }
+    } else if (receiptLine && !stocked) {
+      const delta = line.amount - minorTimes(line.quantity, line.orderUnitPrice);
+      if (delta !== 0n) {
+        await ctx.plugin(accountingRef).postJournal({
+          reference: `procurement:variance:${line.id}`,
+          postingDate: match.documentDate,
+          source: { type: 'procurement.variance', id: line.id },
+          lines: [
+            withDims({ account: { mapping: VARIANCE_MAPPING }, amount: delta }, dimensions),
+            withDims({ account: { mapping: GRNI_MAPPING }, amount: -delta }, dimensions),
+          ],
+        });
+      }
+    }
+    const budgetAccount = await budgetAccountId(ctx, { itemId, accountId });
+    const order = orderLine
+      ? (
+          await ctx.tx.select().from(purchaseOrder).where(eq(purchaseOrder.id, orderLine.orderId))
+        )[0]
+      : undefined;
+    const orderAmount = minorTimes(line.quantity, line.orderUnitPrice);
+    await ctx.plugin(budgetRef).consume({
+      date: match.documentDate,
+      source: { type: 'procurement.billMatch', id: line.id },
+      accountId: budgetAccount,
+      amount: line.amount,
+      dimensions,
+      ...(order && line.orderLineId
+        ? {
+            commitment: {
+              sourceId: line.orderLineId,
+              revision: order.revision,
+              orderAmount,
+            },
+          }
+        : {}),
+    });
+    let unitId = receiptLine?.unitId ?? orderLine?.unitId ?? null;
+    if (itemId && !unitId) {
+      const item = await ctx.plugin(itemRef).getItem({ itemId });
+      unitId = item.stockUnitId ?? item.purchaseUnitId;
+    }
+    if (itemId && unitId) {
+      await ctx.plugin(itemRef).recordPrice({
+        itemId,
+        supplierPartyId: match.partyId,
+        unitId,
+        currency: currency.code,
+        amount: majorOf(line.unitPrice, currency.precision),
+        effectiveDate: match.documentDate,
+      });
+    }
+  }
+  for (const group of groups.values()) {
+    const onHand = await ctx.plugin(inventoryRef).onHand({
+      locationId: group.locationId,
+      itemId: group.itemId,
+    });
+    const row = onHand[0];
+    const split = splitDelta(group.delta, group.billedQty, row?.quantity ?? '0');
+    if (split.onHand !== 0n && row && qtyGt(row.quantity, '0')) {
+      const next = row.value + split.onHand;
+      if (next < 0n) throw new ProcurementInvalid({ reason: 'revalue' });
+      await ctx.plugin(inventoryRef).revalue({
+        locationId: group.locationId,
+        postingDate: match.documentDate,
+        offsetAccount: { mapping: GRNI_MAPPING },
+        ...(Object.keys(group.dimensions).length ? { dimensions: group.dimensions } : {}),
+        lines: [{ itemId: group.itemId, value: next }],
+      });
+    }
+    const issued =
+      split.onHand !== 0n && row && qtyGt(row.quantity, '0') ? split.issued : group.delta;
+    if (issued !== 0n) {
+      const account =
+        tol.issuedVariance === 'consumption'
+          ? { mapping: CONSUMPTION_MAPPING }
+          : { mapping: VARIANCE_MAPPING };
+      await ctx.plugin(accountingRef).postJournal({
+        reference: `procurement:variance:${billId}:${group.itemId}`,
+        postingDate: match.documentDate,
+        source: { type: 'procurement.variance', id: billId },
+        lines: [
+          withDims({ account, amount: issued }, group.dimensions),
+          withDims({ account: { mapping: GRNI_MAPPING }, amount: -issued }, group.dimensions),
+        ],
+      });
+    }
+  }
+  await ctx.emit(billMatched, { billId, matchId: match.id, amount: total.toString() });
+}
+
+export const billPosted = defineListener({
+  id: 'procurement.bill',
+  event: documentPosted,
+  mode: 'sync',
+  async handler(event, ctx) {
+    if (event.payload.documentType !== 'accounting.purchaseBill') return;
+    await applyBill(ctx, event.payload.documentId);
+  },
+});
+
+interface PreparedLine {
+  receiptLineId: string | null;
+  orderLineId: string | null;
+  quantity: string;
+  unitPrice: bigint;
+  orderUnitPrice: bigint;
+  description: string | null;
+  account: { id: string } | { mapping: string };
+  dimensions: Record<string, string>;
+  taxCategory: string | null;
+  ref: { type: string; id: string };
+}
+
+async function prepareBillLine(
+  ctx: ServiceContext,
+  input: {
+    receiptLineId?: string | undefined;
+    orderLineId?: string | undefined;
+    quantity: string;
+    unitPrice: bigint;
+  },
+): Promise<PreparedLine> {
+  const tol = await tolerancesOf(ctx);
+  if (input.receiptLineId) {
+    const [line] = await ctx.tx
+      .select()
+      .from(goodsReceiptLine)
+      .where(
+        and(
+          eq(goodsReceiptLine.id, input.receiptLineId),
+          eq(goodsReceiptLine.organizationId, ctx.organizationId),
+        ),
+      );
+    if (!line) throw new ProcurementInvalid({ reason: 'receipt_line' });
+    const receipt = await loadReceipt(ctx, line.receiptId);
+    if (receipt.status !== 'posted') throw new ProcurementInvalid({ reason: 'receipt' });
+    return {
+      receiptLineId: line.id,
+      orderLineId: line.orderLineId,
+      quantity: input.quantity,
+      unitPrice: input.unitPrice,
+      orderUnitPrice: line.unitPrice,
+      description: line.description,
+      account: { mapping: GRNI_MAPPING },
+      dimensions: line.dimensions,
+      taxCategory: line.taxCategory,
+      ref: { type: 'procurement.receiptLine', id: line.id },
+    };
+  }
+  if (!input.orderLineId) throw new ProcurementInvalid({ reason: 'line' });
+  if (tol.billBeforeReceipt !== 'nonStock') throw new ProcurementInvalid({ reason: 'receipt' });
+  const [line] = await ctx.tx
+    .select()
+    .from(purchaseOrderLine)
+    .where(
+      and(
+        eq(purchaseOrderLine.id, input.orderLineId),
+        eq(purchaseOrderLine.organizationId, ctx.organizationId),
+      ),
+    );
+  if (!line) throw new ProcurementInvalid({ reason: 'order_line' });
+  if (line.itemId && (await isStock(ctx, line.itemId))) {
+    throw new ProcurementInvalid({ reason: 'receipt' });
+  }
+  if (!line.accountId) throw new ProcurementInvalid({ reason: 'account' });
+  const order = await loadOrder(ctx, line.orderId);
+  if (order.status !== 'open') throw new ProcurementOrderClosed({ orderId: order.id });
+  return {
+    receiptLineId: null,
+    orderLineId: line.id,
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    orderUnitPrice: line.unitPrice,
+    description: line.description,
+    account: { id: line.accountId },
+    dimensions: line.dimensions,
+    taxCategory: line.taxCategory,
+    ref: { type: 'procurement.orderLine', id: line.id },
+  };
+}
+
+async function createBillFor(
+  ctx: ServiceContext,
+  input: {
+    id?: string | undefined;
+    partyId: string;
+    documentDate: string;
+    lines: {
+      receiptLineId?: string | undefined;
+      orderLineId?: string | undefined;
+      quantity: string;
+      unitPrice: bigint;
+    }[];
+  },
+): Promise<{ matchId: string; billId: string; status: string }> {
+  const hash = hashOf(input);
+  if (input.id && sameHash(await findMatch(ctx, input.id), hash)) {
+    const match = await findMatch(ctx, input.id);
+    return { matchId: input.id, billId: match?.billId ?? '', status: 'draft' };
+  }
+  const prepared = [];
+  for (const line of input.lines) prepared.push(await prepareBillLine(ctx, line));
+  const orderIds = new Set<string>();
+  for (const line of prepared) {
+    if (!line.orderLineId) continue;
+    const [orderLine] = await ctx.tx
+      .select()
+      .from(purchaseOrderLine)
+      .where(
+        and(
+          eq(purchaseOrderLine.id, line.orderLineId),
+          eq(purchaseOrderLine.organizationId, ctx.organizationId),
+        ),
+      );
+    if (orderLine) orderIds.add(orderLine.orderId);
+  }
+  for (const orderId of [...orderIds].sort()) await lockOrder(ctx, orderId);
+  const currency = await functionalOf(ctx);
+  const matchId = input.id ?? uuidv7();
+  const billId = uuidv7();
+  await ctx.tx.insert(billMatch).values({
+    id: matchId,
+    organizationId: ctx.organizationId,
+    billId,
+    partyId: input.partyId,
+    documentDate: input.documentDate,
+    contentHash: hash,
+  });
+  let lineNo = 0;
+  for (const line of prepared) {
+    lineNo += 1;
+    await ctx.tx.insert(billMatchLine).values({
+      id: uuidv7(),
+      billMatchId: matchId,
+      organizationId: ctx.organizationId,
+      lineNo,
+      receiptLineId: line.receiptLineId,
+      orderLineId: line.orderLineId,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      amount: minorTimes(line.quantity, line.unitPrice),
+      orderUnitPrice: line.orderUnitPrice,
+    });
+  }
+  const bill = await ctx.plugin(accountingRef).createPurchaseBill({
+    id: billId,
+    partyId: input.partyId,
+    documentDate: input.documentDate,
+    currency: currency.code,
+    source: { type: 'procurement.billMatch', id: matchId },
+    lines: prepared.map((line) => ({
+      ...(line.description ? { description: line.description } : {}),
+      quantity: line.quantity,
+      unitPrice: line.unitPrice.toString(),
+      amount: minorTimes(line.quantity, line.unitPrice),
+      account: line.account,
+      ...(line.taxCategory ? { taxCategory: line.taxCategory } : {}),
+      ...(Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
+      ref: line.ref,
+    })),
+  });
+  return { matchId, billId: bill.id, status: bill.status };
+}
+
+export const billServices = {
+  createBill: defineService({
+    input: z.object({
+      id: Id.optional(),
+      partyId: Id,
+      documentDate: IsoDate,
+      lines: z
+        .array(
+          z.object({
+            receiptLineId: Id.optional(),
+            orderLineId: Id.optional(),
+            quantity: Qty,
+            unitPrice: Money,
+          }),
+        )
+        .min(1)
+        .max(400),
+    }),
+    output: BillOut,
+    permission: 'procurement.bill',
+    kind: 'mutation',
+    handler: (input, ctx) => createBillFor(ctx, input),
+  }),
+
+  createSupplierReturn: defineService({
+    input: z.object({
+      id: Id.optional(),
+      receiptId: Id,
+      postingDate: IsoDate,
+      lines: z
+        .array(z.object({ receiptLineId: Id, quantity: Qty }))
+        .min(1)
+        .max(400),
+    }),
+    output: z.object({
+      id: z.string(),
+      status: z.string(),
+      receiptId: z.string(),
+      debitNoteId: z.string().nullable(),
+    }),
+    permission: 'procurement.bill',
+    kind: 'mutation',
+    async handler(input, ctx) {
+      const hash = hashOf(input);
+      if (input.id) {
+        const [existing] = await ctx.tx
+          .select()
+          .from(supplierReturn)
+          .where(
+            and(
+              eq(supplierReturn.id, input.id),
+              eq(supplierReturn.organizationId, ctx.organizationId),
+            ),
+          );
+        if (existing) {
+          if (existing.contentHash !== hash) {
+            throw new Conflict({ reason: 'id exists with other content' });
+          }
+          return {
+            id: existing.id,
+            status: existing.status,
+            receiptId: existing.receiptId,
+            debitNoteId: existing.debitNoteId,
+          };
+        }
+      }
+      const receipt = await loadReceipt(ctx, input.receiptId);
+      if (receipt.status !== 'posted') throw new ProcurementInvalid({ reason: 'receipt' });
+      const known = new Map((await receiptLines(ctx, receipt.id)).map((l) => [l.id, l]));
+      const id = input.id ?? uuidv7();
+      await ctx.tx.insert(supplierReturn).values({
+        id,
+        organizationId: ctx.organizationId,
+        receiptId: receipt.id,
+        postingDate: input.postingDate,
+        contentHash: hash,
+      });
+      for (const line of input.lines) {
+        const src = known.get(line.receiptLineId);
+        if (!src) throw new ProcurementInvalid({ reason: 'receipt_line' });
+        const open = new Decimal(src.quantityAccepted).sub(await returnedOf(ctx, src.id));
+        if (new Decimal(line.quantity).gt(open))
+          throw new ProcurementInvalid({ reason: 'quantity' });
+        await ctx.tx.insert(supplierReturnLine).values({
+          id: uuidv7(),
+          returnId: id,
+          organizationId: ctx.organizationId,
+          receiptLineId: src.id,
+          quantity: line.quantity,
+          amount: 0n,
+        });
+      }
+      return { id, status: 'draft', receiptId: receipt.id, debitNoteId: null };
+    },
+  }),
+
+  postSupplierReturn: defineService({
+    input: z.object({ id: Id }),
+    output: z.object({
+      id: z.string(),
+      status: z.string(),
+      receiptId: z.string(),
+      debitNoteId: z.string().nullable(),
+    }),
+    permission: 'procurement.bill',
+    kind: 'mutation',
+    async handler(input, ctx) {
+      const [row] = await ctx.tx
+        .select()
+        .from(supplierReturn)
+        .where(
+          and(
+            eq(supplierReturn.id, input.id),
+            eq(supplierReturn.organizationId, ctx.organizationId),
+          ),
+        )
+        .for('update');
+      if (!row) throw new ProcurementInvalid({ reason: 'return' });
+      if (row.status === 'posted') {
+        return {
+          id: row.id,
+          status: row.status,
+          receiptId: row.receiptId,
+          debitNoteId: row.debitNoteId,
+        };
+      }
+      const receipt = await loadReceipt(ctx, row.receiptId);
+      const lines = await ctx.tx
+        .select()
+        .from(supplierReturnLine)
+        .where(eq(supplierReturnLine.returnId, row.id));
+      const receiptLineOf = new Map((await receiptLines(ctx, receipt.id)).map((l) => [l.id, l]));
+      const stock: {
+        line: (typeof lines)[number];
+        src: NonNullable<ReturnType<typeof receiptLineOf.get>>;
+      }[] = [];
+      for (const line of lines) {
+        const src = receiptLineOf.get(line.receiptLineId);
+        if (!src) throw new ProcurementInvalid({ reason: 'receipt_line' });
+        if (src.itemId && (await isStock(ctx, src.itemId))) stock.push({ line, src });
+      }
+      const costs = new Map<string, bigint>();
+      if (stock.length) {
+        if (!receipt.movementId || !receipt.locationId) {
+          throw new ProcurementInvalid({ reason: 'movement' });
+        }
+        const movement = await ctx.plugin(inventoryRef).createMovement({
+          kind: 'supplierReturn',
+          locationId: receipt.locationId,
+          postingDate: row.postingDate,
+          offsetAccount: { mapping: GRNI_MAPPING },
+          source: { type: 'procurement.return', id: row.id },
+          lines: stock.flatMap(({ line, src }) =>
+            src.itemId
+              ? [
+                  {
+                    itemId: src.itemId,
+                    quantity: line.quantity,
+                    ...(src.unitId ? { unitId: src.unitId } : {}),
+                    ...(Object.keys(src.dimensions).length ? { dimensions: src.dimensions } : {}),
+                  },
+                ]
+              : [],
+          ),
+        });
+        const posted = await ctx.plugin(inventoryRef).postMovement({ movementId: movement.id });
+        stock.forEach((entry, i) => {
+          const value = posted.lines[i]?.value ?? 0n;
+          costs.set(entry.line.id, value < 0n ? -value : value);
+        });
+        await ctx.tx
+          .update(supplierReturn)
+          .set({ movementId: posted.id })
+          .where(eq(supplierReturn.id, row.id));
+      }
+      const currency = await functionalOf(ctx);
+      const noteLines = [];
+      let billId: string | null = null;
+      for (const line of lines) {
+        const src = receiptLineOf.get(line.receiptLineId);
+        if (!src) continue;
+        const billed = await postedBilled(ctx, src.id);
+        if (!qtyGt(billed.qty, '0') || !billed.billId) continue;
+        billId = billed.billId;
+        const giveBack = Decimal.min(
+          new Decimal(line.quantity),
+          new Decimal(billed.qty),
+        ).toString();
+        const billedAmount = minorTimes(giveBack, billed.unitPrice);
+        const stockCost = costs.get(line.id) ?? minorTimes(line.quantity, src.unitPrice);
+        const billedCost = portion(stockCost, giveBack, line.quantity);
+        const delta = billedAmount - billedCost;
+        const dimensions = src.dimensions;
+        if (!src.itemId || !(await isStock(ctx, src.itemId))) {
+          if (src.accountId) {
+            await ctx.plugin(accountingRef).postJournal({
+              reference: `procurement:return:${line.id}:expense`,
+              postingDate: row.postingDate,
+              source: { type: 'procurement.return', id: line.id },
+              lines: [
+                withDims({ account: { id: src.accountId }, amount: -billedCost }, dimensions),
+                withDims({ account: { mapping: GRNI_MAPPING }, amount: billedCost }, dimensions),
+              ],
+            });
+          }
+        }
+        if (delta !== 0n) {
+          await ctx.plugin(accountingRef).postJournal({
+            reference: `procurement:return:${line.id}:variance`,
+            postingDate: row.postingDate,
+            source: { type: 'procurement.variance', id: line.id },
+            lines: [
+              withDims({ account: { mapping: GRNI_MAPPING }, amount: delta }, dimensions),
+              withDims({ account: { mapping: VARIANCE_MAPPING }, amount: -delta }, dimensions),
+            ],
+          });
+        }
+        noteLines.push({
+          quantity: giveBack,
+          unitPrice: billed.unitPrice.toString(),
+          amount: billedAmount,
+          account: { mapping: GRNI_MAPPING },
+          ...(src.description ? { description: src.description } : {}),
+          ...(Object.keys(dimensions).length ? { dimensions } : {}),
+          ref: { type: 'procurement.receiptLine', id: src.id },
+        });
+        await ctx.tx
+          .update(supplierReturnLine)
+          .set({ amount: billedAmount })
+          .where(eq(supplierReturnLine.id, line.id));
+        const budgetAccount = await budgetAccountId(ctx, src);
+        await ctx.plugin(budgetRef).consume({
+          date: row.postingDate,
+          source: { type: 'procurement.return', id: line.id },
+          accountId: budgetAccount,
+          amount: -billedAmount,
+          dimensions,
+        });
+      }
+      let debitNoteId: string | null = null;
+      if (noteLines.length && billId) {
+        const note = await ctx.plugin(accountingRef).createDebitNote({
+          side: 'purchase',
+          partyId: receipt.partyId,
+          documentDate: row.postingDate,
+          currency: currency.code,
+          originalDocumentId: billId,
+          source: { type: 'procurement.return', id: row.id },
+          lines: noteLines,
+        });
+        await ctx.plugin(accountingRef).submitDocument({
+          documentType: 'accounting.purchaseDebitNote',
+          id: note.id,
+        });
+        debitNoteId = note.id;
+      }
+      const number = row.number ?? (await nextNumber(ctx, 'procurement.return', row.postingDate));
+      await ctx.tx
+        .update(supplierReturn)
+        .set({ status: 'posted', number, debitNoteId, updatedAt: new Date() })
+        .where(eq(supplierReturn.id, row.id));
+      await ctx.emit(returnPosted, { returnId: row.id, receiptId: row.receiptId, debitNoteId });
+      return { id: row.id, status: 'posted', receiptId: row.receiptId, debitNoteId };
+    },
+  }),
+
+  directPurchase: defineService({
+    input: z.object({
+      id: Id.optional(),
+      partyId: Id,
+      locationId: Id.optional(),
+      postingDate: IsoDate,
+      lines: z
+        .array(
+          z.object({
+            itemId: Id.optional(),
+            description: z.string().max(500).optional(),
+            accountId: Id.optional(),
+            quantity: Qty,
+            unitId: Id.optional(),
+            unitPrice: Money,
+            dimensions: Dimensions.optional(),
+            taxCategory: z.string().min(1).max(64).optional(),
+          }),
+        )
+        .min(1)
+        .max(400),
+      payment: z
+        .object({
+          method: z.enum(['cash', 'transfer', 'cheque', 'other']),
+          account: AccountRef,
+          chequeNumber: z.string().min(1).max(64).optional(),
+        })
+        .optional(),
+    }),
+    output: z.object({
+      receiptId: z.string(),
+      billId: z.string(),
+      paymentId: z.string().nullable(),
+    }),
+    permission: 'procurement.buy',
+    kind: 'mutation',
+    async handler(input, ctx) {
+      const hash = hashOf(input);
+      if (input.id && sameHash(await findReceiptDirect(ctx, input.id), hash)) {
+        return recoverDirect(ctx, input.id);
+      }
+      const receiptId = input.id ?? uuidv7();
+      await ctx.tx.insert(goodsReceipt).values({
+        id: receiptId,
+        organizationId: ctx.organizationId,
+        partyId: input.partyId,
+        locationId: input.locationId ?? null,
+        postingDate: input.postingDate,
+        contentHash: hash,
+        customFields: {},
+      });
+      const receiptLineIds: string[] = [];
+      let lineNo = 0;
+      for (const line of input.lines) {
+        if (!line.itemId && !line.description) throw new ProcurementInvalid({ reason: 'line' });
+        lineNo += 1;
+        const lineId = uuidv7();
+        receiptLineIds.push(lineId);
+        await ctx.tx.insert(goodsReceiptLine).values({
+          id: lineId,
+          receiptId,
+          organizationId: ctx.organizationId,
+          lineNo,
+          itemId: line.itemId ?? null,
+          description: line.description ?? null,
+          accountId: line.accountId ?? null,
+          quantityAccepted: line.quantity,
+          quantityRejected: '0',
+          unitId: line.unitId ?? null,
+          unitPrice: line.unitPrice,
+          dimensions: line.dimensions ?? {},
+          taxCategory: line.taxCategory ?? null,
+        });
+      }
+      await postReceiptById(ctx, receiptId);
+      const bill = await createBillFor(ctx, {
+        partyId: input.partyId,
+        documentDate: input.postingDate,
+        lines: receiptLineIds.map((receiptLineId, i) => {
+          const src = input.lines[i];
+          if (!src) throw new ProcurementInvalid({ reason: 'line' });
+          return { receiptLineId, quantity: src.quantity, unitPrice: src.unitPrice };
+        }),
+      });
+      await ctx.plugin(accountingRef).submitDocument({
+        documentType: 'accounting.purchaseBill',
+        id: bill.billId,
+      });
+      let paymentId: string | null = null;
+      if (input.payment) {
+        const taxes = await ctx.tx
+          .select()
+          .from(invoiceTaxLine)
+          .where(eq(invoiceTaxLine.documentId, bill.billId));
+        const goods = input.lines.reduce(
+          (sum, line) => sum + minorTimes(line.quantity, line.unitPrice),
+          0n,
+        );
+        const amount = goods + taxes.reduce((sum, tax) => sum + tax.amount, 0n);
+        const currency = await functionalOf(ctx);
+        const pay = await ctx.plugin(accountingRef).createPayment({
+          direction: 'out',
+          partyId: input.partyId,
+          method: input.payment.method,
+          account: input.payment.account,
+          amount,
+          postingDate: input.postingDate,
+          currency: currency.code,
+          ...(input.payment.chequeNumber ? { chequeNumber: input.payment.chequeNumber } : {}),
+          allocations: [{ documentId: bill.billId, amount }],
+        });
+        await ctx.plugin(accountingRef).submitDocument({
+          documentType: 'accounting.payment',
+          id: pay.id,
+        });
+        paymentId = pay.id;
+      }
+      return { receiptId, billId: bill.billId, paymentId };
+    },
+  }),
+};
+
+function portion(total: bigint, part: string, whole: string): bigint {
+  const base = new Decimal(whole);
+  if (base.isZero()) return 0n;
+  return BigInt(
+    new Decimal(total.toString())
+      .mul(part)
+      .div(base)
+      .toDecimalPlaces(0, Decimal.ROUND_HALF_EVEN)
+      .toFixed(0),
+  );
+}
+
+async function findReceiptDirect(ctx: ServiceContext, id: string) {
+  const [row] = await ctx.tx
+    .select()
+    .from(goodsReceipt)
+    .where(and(eq(goodsReceipt.id, id), eq(goodsReceipt.organizationId, ctx.organizationId)));
+  return row;
+}
+
+async function recoverDirect(ctx: ServiceContext, receiptId: string) {
+  const lines = await receiptLines(ctx, receiptId);
+  const first = lines[0];
+  let billId = '';
+  if (first) {
+    const [matchLine] = await ctx.tx
+      .select({ billId: billMatch.billId })
+      .from(billMatchLine)
+      .innerJoin(billMatch, eq(billMatch.id, billMatchLine.billMatchId))
+      .where(eq(billMatchLine.receiptLineId, first.id));
+    billId = matchLine?.billId ?? '';
+  }
+  const [paid] = billId
+    ? await ctx.tx
+        .select({ paymentId: paymentAllocation.paymentId })
+        .from(paymentAllocation)
+        .where(
+          and(
+            eq(paymentAllocation.organizationId, ctx.organizationId),
+            eq(paymentAllocation.documentId, billId),
+          ),
+        )
+        .limit(1)
+    : [];
+  return { receiptId, billId, paymentId: paid?.paymentId ?? null };
+}

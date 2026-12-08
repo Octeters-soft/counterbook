@@ -1,0 +1,92 @@
+{
+  "columns": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-02-28",
+      "group": "P1"
+    },
+    {
+      "from": "2026-01-01",
+      "to": "2026-02-28",
+      "group": "P2"
+    },
+    {
+      "from": "2026-01-01",
+      "to": "2026-02-28",
+      "group": null
+    }
+  ],
+  "rows": [
+    {
+      "accountId": "account:4000",
+      "code": "4000",
+      "name": "Income",
+      "type": "income",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["200000", "120000", "0"]
+    },
+    {
+      "accountId": "account:4100",
+      "code": "4100",
+      "name": "Sales",
+      "type": "income",
+      "subtype": "income",
+      "parentId": "account:4000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["200000", "120000", "0"]
+    },
+    {
+      "accountId": "account:5000",
+      "code": "5000",
+      "name": "Expenses",
+      "type": "expense",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["90000", "35000", "0"]
+    },
+    {
+      "accountId": "account:5100",
+      "code": "5100",
+      "name": "Rent",
+      "type": "expense",
+      "subtype": "expense",
+      "parentId": "account:5000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["50000", "30000", "0"]
+    },
+    {
+      "accountId": "account:5200",
+      "code": "5200",
+      "name": "Salaries",
+      "type": "expense",
+      "subtype": "expense",
+      "parentId": "account:5000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["40000", "0", "0"]
+    },
+    {
+      "accountId": "account:5300",
+      "code": "5300",
+      "name": "Depreciation",
+      "type": "expense",
+      "subtype": "expense",
+      "parentId": "account:5000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["0", "5000", "0"]
+    }
+  ],
+  "totals": {
+    "income": ["200000", "120000", "0"],
+    "expense": ["90000", "35000", "0"],
+    "netProfit": ["110000", "85000", "0"]
+  }
+}

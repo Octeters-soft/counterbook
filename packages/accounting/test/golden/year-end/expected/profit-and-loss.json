@@ -1,0 +1,60 @@
+{
+  "columns": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "group": null
+    }
+  ],
+  "rows": [
+    {
+      "accountId": "account:4000",
+      "code": "4000",
+      "name": "Income",
+      "type": "income",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["1000"]
+    },
+    {
+      "accountId": "account:4100",
+      "code": "4100",
+      "name": "Sales",
+      "type": "income",
+      "subtype": "income",
+      "parentId": "account:4000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["1000"]
+    },
+    {
+      "accountId": "account:5000",
+      "code": "5000",
+      "name": "Expenses",
+      "type": "expense",
+      "subtype": null,
+      "parentId": null,
+      "depth": 1,
+      "isGroup": true,
+      "amounts": ["100"]
+    },
+    {
+      "accountId": "account:5100",
+      "code": "5100",
+      "name": "Rent",
+      "type": "expense",
+      "subtype": "expense",
+      "parentId": "account:5000",
+      "depth": 2,
+      "isGroup": false,
+      "amounts": ["100"]
+    }
+  ],
+  "totals": {
+    "income": ["1000"],
+    "expense": ["100"],
+    "netProfit": ["900"]
+  }
+}

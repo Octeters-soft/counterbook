@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+dist
+coverage
+.nx
+**/migrations/**/*.sql
+**/migrations/meta/**
+docs/.snippets
+docs/.vitepress/cache
+docs/.vitepress/dist
+docs/reference/api
+packages/counterbook/pkg

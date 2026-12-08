@@ -1,0 +1,126 @@
+{
+  "from": "2026-02-01",
+  "to": "2026-02-28",
+  "sections": [
+    {
+      "accountId": "account:1100",
+      "code": "1100",
+      "name": "Bank",
+      "type": "asset",
+      "subtype": "bank",
+      "parentId": "account:1000",
+      "depth": 2,
+      "isGroup": false,
+      "opening": "770000",
+      "debit": "379999",
+      "credit": "49999",
+      "closing": "1100000",
+      "totalLines": 5,
+      "lines": [
+        {
+          "date": "2026-02-10",
+          "seq": "<seq>",
+          "transactionId": "id:1",
+          "postedEntryId": "id:2",
+          "reference": "accounting:journal:id:3:post",
+          "kind": "journal",
+          "action": "post",
+          "documentType": "accounting.journal",
+          "documentId": "id:3",
+          "number": "JV-FY26-00005",
+          "description": "Bridge milestone received",
+          "memo": null,
+          "partyId": null,
+          "debit": "120000",
+          "credit": "0",
+          "balance": "890000",
+          "dimensions": {
+            "project": "P2"
+          }
+        },
+        {
+          "date": "2026-02-12",
+          "seq": "<seq>",
+          "transactionId": "id:4",
+          "postedEntryId": "id:5",
+          "reference": "accounting:journal:id:6:post",
+          "kind": "journal",
+          "action": "post",
+          "documentType": "accounting.journal",
+          "documentId": "id:6",
+          "number": "JV-FY26-00006",
+          "description": "Tower salaries",
+          "memo": null,
+          "partyId": null,
+          "debit": "0",
+          "credit": "40000",
+          "balance": "850000",
+          "dimensions": {
+            "project": "P1"
+          }
+        },
+        {
+          "date": "2026-02-15",
+          "seq": "<seq>",
+          "transactionId": "id:7",
+          "postedEntryId": "id:8",
+          "reference": "accounting:journal:id:9:post",
+          "kind": "journal",
+          "action": "post",
+          "documentType": "accounting.journal",
+          "documentId": "id:9",
+          "number": "JV-FY26-00007",
+          "description": "Loan drawn",
+          "memo": null,
+          "partyId": null,
+          "debit": "250000",
+          "credit": "0",
+          "balance": "1100000",
+          "dimensions": {}
+        },
+        {
+          "date": "2026-02-20",
+          "seq": "<seq>",
+          "transactionId": "id:10",
+          "postedEntryId": "id:11",
+          "reference": "accounting:journal:id:12:post",
+          "kind": "journal",
+          "action": "post",
+          "documentType": "accounting.journal",
+          "documentId": "id:12",
+          "number": "JV-FY26-00008",
+          "description": "Rent posted twice",
+          "memo": null,
+          "partyId": null,
+          "debit": "0",
+          "credit": "9999",
+          "balance": "1090001",
+          "dimensions": {
+            "project": "P1"
+          }
+        },
+        {
+          "date": "2026-02-21",
+          "seq": "<seq>",
+          "transactionId": "id:13",
+          "postedEntryId": "id:14",
+          "reference": "accounting:journal:id:12:reverse",
+          "kind": "journal",
+          "action": "reverse",
+          "documentType": "accounting.journal",
+          "documentId": "id:12",
+          "number": "JV-FY26-00008",
+          "description": "Rent posted twice",
+          "memo": null,
+          "partyId": null,
+          "debit": "9999",
+          "credit": "0",
+          "balance": "1100000",
+          "dimensions": {
+            "project": "P1"
+          }
+        }
+      ]
+    }
+  ]
+}

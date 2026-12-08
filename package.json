@@ -1,0 +1,42 @@
+{
+  "name": "counterbook-monorepo",
+  "private": true,
+  "description": "Headless business core for TypeScript: ledger, accounting, inventory, procurement and more.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "nx run-many -t build",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test --parallel=1",
+    "lint": "pnpm build && NODE_OPTIONS=--max-old-space-size=8192 eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:spdx": "node scripts/check-spdx.mjs",
+    "check:pack": "node scripts/bundle.mjs && node scripts/pack-check.mjs",
+    "check:npm": "node scripts/bundle.mjs && node scripts/npm-dry-run.mjs",
+    "coverage": "node scripts/coverage.mjs",
+    "check": "pnpm lint && pnpm check:spdx && pnpm check:licenses && pnpm typecheck && pnpm test",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && node scripts/bundle.mjs && cd packages/counterbook/pkg && npm publish --access public",
+    "bench": "nx run-many -t bench --parallel=1 --output-style=static",
+    "bundle": "node scripts/bundle.mjs"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "nx": "^24.1.1",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

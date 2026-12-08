@@ -1,0 +1,103 @@
+{
+  "side": "receivable",
+  "asOf": "2026-01-31",
+  "basis": "due",
+  "labels": ["current", "0-29", "30-59", "60+"],
+  "parties": [
+    {
+      "buckets": ["70000", "0", "0", "0"],
+      "unapplied": "0",
+      "retention": "10000",
+      "advance": "-50000",
+      "total": "30000",
+      "partyId": "id:1"
+    },
+    {
+      "buckets": ["0", "50500", "0", "0"],
+      "unapplied": "-20000",
+      "retention": "0",
+      "advance": "0",
+      "total": "30500",
+      "partyId": "id:2"
+    }
+  ],
+  "totals": {
+    "buckets": ["70000", "50500", "0", "0"],
+    "unapplied": "-20000",
+    "retention": "10000",
+    "advance": "-50000",
+    "total": "60500"
+  },
+  "items": [
+    {
+      "partyId": "id:1",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:dr:id:3",
+      "column": "bucket",
+      "bucket": 0,
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:3",
+      "number": "SI-FY26-00001",
+      "documentDate": "2026-01-05",
+      "dueDate": "2026-02-04",
+      "days": -4,
+      "amount": "70000"
+    },
+    {
+      "partyId": "id:1",
+      "accountId": "account:1300",
+      "account": "acct:account:1300:party:id:1:dr:id:3",
+      "column": "retention",
+      "bucket": null,
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:3",
+      "number": "SI-FY26-00001",
+      "documentDate": "2026-01-05",
+      "dueDate": "2026-02-04",
+      "days": -4,
+      "amount": "10000"
+    },
+    {
+      "partyId": "id:1",
+      "accountId": "account:2400",
+      "account": "acct:account:2400:party:id:1:cr:id:4",
+      "column": "advance",
+      "bucket": null,
+      "documentType": "accounting.receipt",
+      "documentId": "id:4",
+      "number": "RV-FY26-00001",
+      "documentDate": "2026-01-03",
+      "dueDate": "2026-01-03",
+      "days": 28,
+      "amount": "-50000"
+    },
+    {
+      "partyId": "id:2",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:2",
+      "column": "unapplied",
+      "bucket": null,
+      "documentType": null,
+      "documentId": null,
+      "number": null,
+      "documentDate": null,
+      "dueDate": null,
+      "days": null,
+      "amount": "-20000"
+    },
+    {
+      "partyId": "id:2",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:2:dr:id:5",
+      "column": "bucket",
+      "bucket": 1,
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:5",
+      "number": "SI-FY26-00002",
+      "documentDate": "2026-01-08",
+      "dueDate": "2026-01-22",
+      "days": 9,
+      "amount": "50500"
+    }
+  ]
+}

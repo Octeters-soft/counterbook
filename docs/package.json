@@ -1,0 +1,30 @@
+{
+  "name": "@counterbook-examples/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The documentation site (VitePress over docs/ and the package READMEs), the generated API reference, and the check that guide code compiles.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "node scripts/check-snippets.mjs",
+    "docs:api": "typedoc",
+    "docs:build": "pnpm docs:api && vitepress build",
+    "docs:dev": "pnpm docs:api && vitepress dev"
+  },
+  "dependencies": {
+    "counterbook": "workspace:*",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "^6.0.3",
+    "vitepress": "^1.6.4",
+    "vitest": "^5.1.2"
+  }
+}

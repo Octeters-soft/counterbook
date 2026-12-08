@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+.nx/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Docs site build output and generated pages
+docs/.snippets/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+docs/reference/api/
+
+.pnpm-store/
+.cursor/
+
+# The bundled package that goes to npm (scripts/bundle.mjs)
+packages/counterbook/pkg/

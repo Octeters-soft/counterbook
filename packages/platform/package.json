@@ -1,0 +1,118 @@
+{
+  "name": "@counterbook/platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "counterbook platform: role-based access control on better-auth or a simple membership table.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Octeters-soft/counterbook.git",
+    "directory": "packages/platform"
+  },
+  "homepage": "https://github.com/Octeters-soft/counterbook/tree/main/packages/platform#readme",
+  "bugs": {
+    "url": "https://github.com/Octeters-soft/counterbook/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js",
+      "default": "./dist/schema.js"
+    },
+    "./dev": {
+      "types": "./dist/dev.d.ts",
+      "import": "./dist/dev.js",
+      "default": "./dist/dev.js"
+    },
+    "./better-auth": {
+      "types": "./dist/better-auth.d.ts",
+      "import": "./dist/better-auth.js",
+      "default": "./dist/better-auth.js"
+    },
+    "./accounting": {
+      "types": "./dist/accounting.d.ts",
+      "import": "./dist/accounting.js",
+      "default": "./dist/accounting.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js",
+      "default": "./dist/testing.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js",
+      "default": "./dist/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@counterbook/client": "workspace:*",
+    "@counterbook/core": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@counterbook/accounting": "workspace:*",
+    "@counterbook/item": "workspace:*",
+    "@counterbook/test-utils": "workspace:*",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.30",
+    "drizzle-kit": "^0.31.11",
+    "fast-check": "^4.11.0",
+    "pg": "^8.23.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "env": "COUNTERBOOK_TEST_DATABASE_URL"
+          },
+          {
+            "env": "DOCKER_HOST"
+          }
+        ]
+      }
+    }
+  },
+  "peerDependencies": {
+    "@counterbook/accounting": "workspace:*",
+    "better-auth": "^1.7.30"
+  },
+  "peerDependenciesMeta": {
+    "@counterbook/accounting": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    }
+  }
+}

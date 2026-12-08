@@ -1,0 +1,74 @@
+{
+  "partyId": "id:1",
+  "role": null,
+  "from": "2026-01-01",
+  "to": "2026-01-31",
+  "opening": "0",
+  "debit": "92000",
+  "credit": "61500",
+  "closing": "30500",
+  "totalLines": 3,
+  "lines": [
+    {
+      "date": "2026-01-08",
+      "seq": "<seq>",
+      "transactionId": "id:2",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:dr:id:3",
+      "openItem": {
+        "side": "dr",
+        "documentId": "id:3"
+      },
+      "postedEntryId": "id:4",
+      "kind": "salesInvoice",
+      "action": "post",
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:3",
+      "number": "SI-FY26-00002",
+      "description": null,
+      "debit": "92000",
+      "credit": "0",
+      "balance": "92000"
+    },
+    {
+      "date": "2026-01-18",
+      "seq": "<seq>",
+      "transactionId": "id:5",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:cr:id:6",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:6"
+      },
+      "postedEntryId": "id:7",
+      "kind": "salesCreditNote",
+      "action": "post",
+      "documentType": "accounting.salesCreditNote",
+      "documentId": "id:6",
+      "number": "SCN-FY26-00001",
+      "description": null,
+      "debit": "0",
+      "credit": "11500",
+      "balance": "80500"
+    },
+    {
+      "date": "2026-01-20",
+      "seq": "<seq>",
+      "transactionId": "id:8",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1",
+      "openItem": null,
+      "postedEntryId": "id:9",
+      "kind": "receipt",
+      "action": "post",
+      "documentType": "accounting.receipt",
+      "documentId": "id:10",
+      "number": "RV-FY26-00003",
+      "description": null,
+      "debit": "0",
+      "credit": "50000",
+      "balance": "30500"
+    }
+  ],
+  "next": null
+}

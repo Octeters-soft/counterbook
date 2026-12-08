@@ -1,0 +1,38 @@
+{
+  "from": "2026-01-01",
+  "to": "2026-01-31",
+  "netProfit": "500",
+  "sections": [
+    {
+      "category": "operating",
+      "lines": [
+        {
+          "accountId": "",
+          "code": "",
+          "name": "Net profit",
+          "amount": "500"
+        }
+      ],
+      "total": "500"
+    },
+    {
+      "category": "investing",
+      "lines": [
+        {
+          "accountId": "account:1500",
+          "code": "1500",
+          "name": "Equipment",
+          "amount": "-200"
+        }
+      ],
+      "total": "-200"
+    },
+    {
+      "category": "financing",
+      "lines": [],
+      "total": "0"
+    }
+  ],
+  "netCash": "300",
+  "cashChange": "300"
+}

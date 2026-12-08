@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MIT
+import type { EndpointDefinition } from '@counterbook/core';
+
+/**
+ * The plugin's HTTP endpoints. The plugin and its client (`./client`) both read this list, so
+ * they cannot drift. Keep this file free of runtime imports.
+ */
+export const inventoryEndpoints = [
+  { method: 'POST', path: '/inventory/locations', service: 'createLocation' },
+  { method: 'POST', path: '/inventory/locations/update', service: 'updateLocation' },
+  { method: 'POST', path: '/inventory/locations/get', service: 'getLocation' },
+  { method: 'POST', path: '/inventory/locations/list', service: 'listLocations' },
+  { method: 'POST', path: '/inventory/stock-accounts', service: 'setStockAccount' },
+  { method: 'POST', path: '/inventory/stock-accounts/list', service: 'listStockAccounts' },
+  { method: 'POST', path: '/inventory/reasons', service: 'upsertReason' },
+  { method: 'POST', path: '/inventory/reasons/list', service: 'listReasons' },
+  { method: 'POST', path: '/inventory/movements', service: 'createMovement' },
+  { method: 'POST', path: '/inventory/movements/update', service: 'updateMovement' },
+  { method: 'POST', path: '/inventory/movements/post', service: 'postMovement' },
+  { method: 'POST', path: '/inventory/movements/resume', service: 'resumeMovement' },
+  { method: 'POST', path: '/inventory/movements/cancel', service: 'cancelMovement' },
+  { method: 'POST', path: '/inventory/movements/reverse', service: 'reverseMovement' },
+  { method: 'POST', path: '/inventory/movements/get', service: 'getMovement' },
+  { method: 'POST', path: '/inventory/movements/list', service: 'listMovements' },
+  { method: 'POST', path: '/inventory/revaluations', service: 'revalue' },
+  { method: 'POST', path: '/inventory/opening', service: 'importOpeningStock' },
+  { method: 'POST', path: '/inventory/transfers', service: 'createTransfer' },
+  { method: 'POST', path: '/inventory/transfers/dispatch', service: 'dispatchTransfer' },
+  { method: 'POST', path: '/inventory/transfers/receive', service: 'receiveTransfer' },
+  { method: 'POST', path: '/inventory/transfers/close', service: 'closeTransfer' },
+  { method: 'POST', path: '/inventory/transfers/cancel', service: 'cancelTransfer' },
+  { method: 'POST', path: '/inventory/transfers/get', service: 'getTransfer' },
+  { method: 'POST', path: '/inventory/transfers/list', service: 'listTransfers' },
+  { method: 'POST', path: '/inventory/reservations', service: 'reserve' },
+  { method: 'POST', path: '/inventory/reservations/release', service: 'releaseReservation' },
+  { method: 'POST', path: '/inventory/reservations/get', service: 'getReservation' },
+  { method: 'POST', path: '/inventory/reservations/list', service: 'listReservations' },
+  { method: 'POST', path: '/inventory/counts', service: 'startCount' },
+  { method: 'POST', path: '/inventory/counts/record', service: 'recordCount' },
+  { method: 'POST', path: '/inventory/counts/submit', service: 'submitCount' },
+  { method: 'POST', path: '/inventory/counts/resume', service: 'resumeCount' },
+  { method: 'POST', path: '/inventory/counts/cancel', service: 'cancelCount' },
+  { method: 'POST', path: '/inventory/counts/get', service: 'getCount' },
+  { method: 'POST', path: '/inventory/counts/list', service: 'listCounts' },
+  { method: 'POST', path: '/inventory/on-hand', service: 'onHand' },
+  { method: 'POST', path: '/inventory/movement-history', service: 'movementHistory' },
+  { method: 'POST', path: '/inventory/valuation', service: 'valuation' },
+  { method: 'POST', path: '/inventory/ageing', service: 'ageing' },
+  { method: 'POST', path: '/inventory/consumption', service: 'consumption' },
+  { method: 'POST', path: '/inventory/reconciliation', service: 'stockReconciliation' },
+] as const satisfies readonly EndpointDefinition[];

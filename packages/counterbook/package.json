@@ -1,0 +1,260 @@
+{
+  "name": "counterbook",
+  "version": "0.1.0",
+  "description": "Headless business core for TypeScript: a double-entry ledger, accounting, inventory, procurement, budgets and access control, installed into your own app.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Octeters-soft/counterbook.git",
+    "directory": "packages/counterbook"
+  },
+  "homepage": "https://github.com/Octeters-soft/counterbook#readme",
+  "bugs": {
+    "url": "https://github.com/Octeters-soft/counterbook/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./money": {
+      "types": "./dist/money.d.ts",
+      "import": "./dist/money.js",
+      "default": "./dist/money.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js",
+      "default": "./dist/schema.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js",
+      "default": "./dist/client.js"
+    },
+    "./platform": {
+      "types": "./dist/platform/index.d.ts",
+      "import": "./dist/platform/index.js",
+      "default": "./dist/platform/index.js"
+    },
+    "./platform/schema": {
+      "types": "./dist/platform/schema.d.ts",
+      "import": "./dist/platform/schema.js",
+      "default": "./dist/platform/schema.js"
+    },
+    "./platform/dev": {
+      "types": "./dist/platform/dev.d.ts",
+      "import": "./dist/platform/dev.js",
+      "default": "./dist/platform/dev.js"
+    },
+    "./platform/better-auth": {
+      "types": "./dist/platform/better-auth.d.ts",
+      "import": "./dist/platform/better-auth.js",
+      "default": "./dist/platform/better-auth.js"
+    },
+    "./platform/accounting": {
+      "types": "./dist/platform/accounting.d.ts",
+      "import": "./dist/platform/accounting.js",
+      "default": "./dist/platform/accounting.js"
+    },
+    "./platform/testing": {
+      "types": "./dist/platform/testing.d.ts",
+      "import": "./dist/platform/testing.js",
+      "default": "./dist/platform/testing.js"
+    },
+    "./platform/client": {
+      "types": "./dist/platform/client.d.ts",
+      "import": "./dist/platform/client.js",
+      "default": "./dist/platform/client.js"
+    },
+    "./ledger": {
+      "types": "./dist/ledger/index.d.ts",
+      "import": "./dist/ledger/index.js",
+      "default": "./dist/ledger/index.js"
+    },
+    "./ledger/schema": {
+      "types": "./dist/ledger/schema.d.ts",
+      "import": "./dist/ledger/schema.js",
+      "default": "./dist/ledger/schema.js"
+    },
+    "./ledger/client": {
+      "types": "./dist/ledger/client.d.ts",
+      "import": "./dist/ledger/client.js",
+      "default": "./dist/ledger/client.js"
+    },
+    "./party": {
+      "types": "./dist/party/index.d.ts",
+      "import": "./dist/party/index.js",
+      "default": "./dist/party/index.js"
+    },
+    "./party/schema": {
+      "types": "./dist/party/schema.d.ts",
+      "import": "./dist/party/schema.js",
+      "default": "./dist/party/schema.js"
+    },
+    "./party/client": {
+      "types": "./dist/party/client.d.ts",
+      "import": "./dist/party/client.js",
+      "default": "./dist/party/client.js"
+    },
+    "./item": {
+      "types": "./dist/item/index.d.ts",
+      "import": "./dist/item/index.js",
+      "default": "./dist/item/index.js"
+    },
+    "./item/schema": {
+      "types": "./dist/item/schema.d.ts",
+      "import": "./dist/item/schema.js",
+      "default": "./dist/item/schema.js"
+    },
+    "./item/client": {
+      "types": "./dist/item/client.d.ts",
+      "import": "./dist/item/client.js",
+      "default": "./dist/item/client.js"
+    },
+    "./accounting": {
+      "types": "./dist/accounting/index.d.ts",
+      "import": "./dist/accounting/index.js",
+      "default": "./dist/accounting/index.js"
+    },
+    "./accounting/schema": {
+      "types": "./dist/accounting/schema.d.ts",
+      "import": "./dist/accounting/schema.js",
+      "default": "./dist/accounting/schema.js"
+    },
+    "./accounting/testing": {
+      "types": "./dist/accounting/testing.d.ts",
+      "import": "./dist/accounting/testing.js",
+      "default": "./dist/accounting/testing.js"
+    },
+    "./accounting/client": {
+      "types": "./dist/accounting/client.d.ts",
+      "import": "./dist/accounting/client.js",
+      "default": "./dist/accounting/client.js"
+    },
+    "./inventory": {
+      "types": "./dist/inventory/index.d.ts",
+      "import": "./dist/inventory/index.js",
+      "default": "./dist/inventory/index.js"
+    },
+    "./inventory/schema": {
+      "types": "./dist/inventory/schema.d.ts",
+      "import": "./dist/inventory/schema.js",
+      "default": "./dist/inventory/schema.js"
+    },
+    "./inventory/client": {
+      "types": "./dist/inventory/client.d.ts",
+      "import": "./dist/inventory/client.js",
+      "default": "./dist/inventory/client.js"
+    },
+    "./budget": {
+      "types": "./dist/budget/index.d.ts",
+      "import": "./dist/budget/index.js",
+      "default": "./dist/budget/index.js"
+    },
+    "./budget/schema": {
+      "types": "./dist/budget/schema.d.ts",
+      "import": "./dist/budget/schema.js",
+      "default": "./dist/budget/schema.js"
+    },
+    "./budget/client": {
+      "types": "./dist/budget/client.d.ts",
+      "import": "./dist/budget/client.js",
+      "default": "./dist/budget/client.js"
+    },
+    "./procurement": {
+      "types": "./dist/procurement/index.d.ts",
+      "import": "./dist/procurement/index.js",
+      "default": "./dist/procurement/index.js"
+    },
+    "./procurement/schema": {
+      "types": "./dist/procurement/schema.d.ts",
+      "import": "./dist/procurement/schema.js",
+      "default": "./dist/procurement/schema.js"
+    },
+    "./procurement/client": {
+      "types": "./dist/procurement/client.d.ts",
+      "import": "./dist/procurement/client.js",
+      "default": "./dist/procurement/client.js"
+    },
+    "./test-utils": {
+      "types": "./dist/test-utils/index.d.ts",
+      "import": "./dist/test-utils/index.js",
+      "default": "./dist/test-utils/index.js"
+    },
+    "./test-utils/global-setup": {
+      "types": "./dist/test-utils/global-setup.d.ts",
+      "import": "./dist/test-utils/global-setup.js",
+      "default": "./dist/test-utils/global-setup.js"
+    },
+    "./test-utils/isolation": {
+      "types": "./dist/test-utils/isolation.d.ts",
+      "import": "./dist/test-utils/isolation.js",
+      "default": "./dist/test-utils/isolation.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "counterbook": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@counterbook/core": "workspace:*",
+    "@counterbook/client": "workspace:*",
+    "@counterbook/platform": "workspace:*",
+    "@counterbook/ledger": "workspace:*",
+    "@counterbook/party": "workspace:*",
+    "@counterbook/item": "workspace:*",
+    "@counterbook/accounting": "workspace:*",
+    "@counterbook/inventory": "workspace:*",
+    "@counterbook/budget": "workspace:*",
+    "@counterbook/procurement": "workspace:*",
+    "@counterbook/test-utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "better-auth": "^1.7.30"
+  },
+  "peerDependenciesMeta": {
+    "better-auth": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "better-auth": "^1.7.30",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "accounting",
+    "ledger",
+    "double-entry",
+    "inventory",
+    "procurement",
+    "budget",
+    "erp",
+    "headless",
+    "drizzle",
+    "postgres",
+    "typescript"
+  ]
+}

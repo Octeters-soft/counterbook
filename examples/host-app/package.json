@@ -1,0 +1,34 @@
+{
+  "name": "@counterbook-examples/host-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Example host app: composes the runtime, the dummy core, ledger, party, item, accounting, budget, inventory, procurement, the industry plugin and the country pack, and serves them over HTTP.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "migrate": "node --import tsx ../../packages/core/dist/cli.js migrate --config src/counterbook.config.ts",
+    "start": "node --import tsx src/server.ts",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "counterbook": "workspace:*",
+    "@counterbook-examples/country-pack-example": "workspace:*",
+    "@counterbook-examples/dummy-core": "workspace:*",
+    "@counterbook-examples/industry-plugin-example": "workspace:*",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

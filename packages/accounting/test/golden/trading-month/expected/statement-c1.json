@@ -1,0 +1,119 @@
+{
+  "partyId": "id:1",
+  "role": null,
+  "from": "2026-01-01",
+  "to": "2026-01-31",
+  "opening": "0",
+  "debit": "230000",
+  "credit": "200000",
+  "closing": "30000",
+  "totalLines": 5,
+  "lines": [
+    {
+      "date": "2026-01-03",
+      "seq": "<seq>",
+      "transactionId": "id:2",
+      "accountId": "account:2400",
+      "account": "acct:account:2400:party:id:1:cr:id:3",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:3"
+      },
+      "postedEntryId": "id:4",
+      "kind": "receipt",
+      "action": "post",
+      "documentType": "accounting.receipt",
+      "documentId": "id:3",
+      "number": "RV-FY26-00001",
+      "description": null,
+      "debit": "0",
+      "credit": "100000",
+      "balance": "-100000"
+    },
+    {
+      "date": "2026-01-05",
+      "seq": "<seq>",
+      "transactionId": "id:5",
+      "accountId": "account:1300",
+      "account": "acct:account:1300:party:id:1:dr:id:6",
+      "openItem": {
+        "side": "dr",
+        "documentId": "id:6"
+      },
+      "postedEntryId": "id:7",
+      "kind": "salesInvoice",
+      "action": "post",
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:6",
+      "number": "SI-FY26-00001",
+      "description": "Fit-out, stage 1",
+      "debit": "10000",
+      "credit": "0",
+      "balance": "-90000"
+    },
+    {
+      "date": "2026-01-05",
+      "seq": "<seq>",
+      "transactionId": "id:5",
+      "accountId": "account:2400",
+      "account": "acct:account:2400:party:id:1:cr:id:3",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:3"
+      },
+      "postedEntryId": "id:7",
+      "kind": "salesInvoice",
+      "action": "post",
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:6",
+      "number": "SI-FY26-00001",
+      "description": "Fit-out, stage 1",
+      "debit": "50000",
+      "credit": "0",
+      "balance": "-40000"
+    },
+    {
+      "date": "2026-01-05",
+      "seq": "<seq>",
+      "transactionId": "id:5",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:dr:id:6",
+      "openItem": {
+        "side": "dr",
+        "documentId": "id:6"
+      },
+      "postedEntryId": "id:7",
+      "kind": "salesInvoice",
+      "action": "post",
+      "documentType": "accounting.salesInvoice",
+      "documentId": "id:6",
+      "number": "SI-FY26-00001",
+      "description": "Fit-out, stage 1",
+      "debit": "170000",
+      "credit": "0",
+      "balance": "130000"
+    },
+    {
+      "date": "2026-01-15",
+      "seq": "<seq>",
+      "transactionId": "id:8",
+      "accountId": "account:1200",
+      "account": "acct:account:1200:party:id:1:dr:id:6",
+      "openItem": {
+        "side": "dr",
+        "documentId": "id:6"
+      },
+      "postedEntryId": "id:9",
+      "kind": "receipt",
+      "action": "post",
+      "documentType": "accounting.receipt",
+      "documentId": "id:10",
+      "number": "RV-FY26-00002",
+      "description": null,
+      "debit": "0",
+      "credit": "100000",
+      "balance": "30000"
+    }
+  ],
+  "next": null
+}

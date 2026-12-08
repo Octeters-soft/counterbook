@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in a published package does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go through private reporting, not issues: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `@counterbook/*` version you use (all packages share one version).
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js and PostgreSQL versions.
+      placeholder: Node 24.x, PostgreSQL 17
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code or request sequence that shows the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the error code and message (for example `PERIOD_CLOSED`).
+    validations:
+      required: true

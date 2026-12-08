@@ -1,0 +1,77 @@
+{
+  "partyId": "id:1",
+  "role": "supplier",
+  "from": "2026-01-01",
+  "to": "2026-01-31",
+  "opening": "0",
+  "debit": "57500",
+  "credit": "77500",
+  "closing": "-20000",
+  "totalLines": 3,
+  "lines": [
+    {
+      "date": "2026-01-10",
+      "seq": "<seq>",
+      "transactionId": "id:2",
+      "accountId": "account:2100",
+      "account": "acct:account:2100:party:id:1:cr:id:3",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:3"
+      },
+      "postedEntryId": "id:4",
+      "kind": "purchaseBill",
+      "action": "post",
+      "documentType": "accounting.purchaseBill",
+      "documentId": "id:3",
+      "number": "PB-FY26-00001",
+      "description": null,
+      "debit": "0",
+      "credit": "57500",
+      "balance": "-57500"
+    },
+    {
+      "date": "2026-01-28",
+      "seq": "<seq>",
+      "transactionId": "id:5",
+      "accountId": "account:2100",
+      "account": "acct:account:2100:party:id:1:cr:id:3",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:3"
+      },
+      "postedEntryId": "id:6",
+      "kind": "payment",
+      "action": "post",
+      "documentType": "accounting.payment",
+      "documentId": "id:7",
+      "number": "PV-FY26-00001",
+      "description": null,
+      "debit": "57500",
+      "credit": "0",
+      "balance": "0"
+    },
+    {
+      "date": "2026-01-30",
+      "seq": "<seq>",
+      "transactionId": "id:8",
+      "accountId": "account:2100",
+      "account": "acct:account:2100:party:id:1:cr:id:9",
+      "openItem": {
+        "side": "cr",
+        "documentId": "id:9"
+      },
+      "postedEntryId": "id:10",
+      "kind": "purchaseBill",
+      "action": "post",
+      "documentType": "accounting.purchaseBill",
+      "documentId": "id:9",
+      "number": "PB-FY26-00002",
+      "description": null,
+      "debit": "0",
+      "credit": "20000",
+      "balance": "-20000"
+    }
+  ],
+  "next": null
+}

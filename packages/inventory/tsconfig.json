@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": [
+    "src",
+    "test",
+    "bench",
+    "drizzle.config.ts",
+    "vitest.config.ts",
+    "vitest.bench.config.ts"
+  ]
+}
