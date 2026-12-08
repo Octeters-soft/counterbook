@@ -428,7 +428,7 @@ describe('automatic rollup', () => {
       const sys = systemContext(ctx.organizationId ?? '');
       const deadline = Date.now() + 10_000;
       for (;;) {
-        await auto.core.events.drain({ ignoreBackoff: true });
+        await auto.core.events.drain({ ignoreBackoff: true, waitForHorizonMs: 10_000 });
         const lag = await auto.core.api.ledger.lag({}, sys);
         if (lag.postings === 0) break;
         if (Date.now() > deadline) throw new Error('rollup did not run');

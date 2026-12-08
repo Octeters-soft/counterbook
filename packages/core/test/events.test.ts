@@ -30,6 +30,9 @@ const transportPlugin = definePlugin({
 });
 
 const plugins = [notesPlugin(), tagsPlugin(), transportPlugin, allowAllAuthorizer()] as const;
+// Delivery waits for every older open transaction on the server, and other test files share
+// the server: give it time on a busy machine instead of the 2-second default.
+const HORIZON = { waitForHorizonMs: 10_000 } as const;
 let t: TestCore<typeof plugins>;
 
 beforeAll(async () => {
@@ -46,7 +49,7 @@ afterAll(async () => {
 beforeEach(async () => {
   resetFixtures();
   transported.length = 0;
-  await t.core.events.drain({ ignoreBackoff: true });
+  await t.core.events.drain({ ignoreBackoff: true, ...HORIZON });
   resetFixtures();
   transported.length = 0;
 });
@@ -56,7 +59,7 @@ describe('async delivery', () => {
     const ctx = testCallContext();
     const note = await t.core.api.notes.create({ title: 'hi', amount: 7n }, ctx);
     expect(delivered).toHaveLength(0);
-    await t.core.events.drain();
+    await t.core.events.drain(HORIZON);
     expect(delivered).toHaveLength(1);
     expect(delivered[0]?.payload).toEqual({ id: note.id, title: 'hi', amount: 7n });
     expect(delivered[0]?.organizationId).toBe(ctx.organizationId);
@@ -67,7 +70,7 @@ describe('async delivery', () => {
     await expect(
       t.core.api.notes.create({ title: 'x', fail: true }, testCallContext()),
     ).rejects.toThrow();
-    expect(await t.core.events.drain()).toBe(0);
+    expect(await t.core.events.drain(HORIZON)).toBe(0);
     expect(delivered).toHaveLength(0);
   });
 
@@ -120,7 +123,7 @@ describe('async delivery', () => {
            WHERE status = 'pending'
              AND NOT (listener_id = ${last.listener_id} AND organization_id = ${last.organization_id})`,
     );
-    expect(await t.core.events.drain()).toBe(1);
+    expect(await t.core.events.drain(HORIZON)).toBe(1);
     const [done] = await query<{ status: string }>(
       t.db,
       sql`SELECT status FROM oc_core.event_delivery
@@ -138,7 +141,7 @@ describe('async delivery', () => {
         return t.core.api.notes.create({ title: `n${i}` }, ctx);
       }),
     );
-    await t.core.events.drain();
+    await t.core.events.drain(HORIZON);
     expect(delivered).toHaveLength(60);
     expect(new Set(delivered.map((e) => e.id)).size).toBe(60);
     for (const ctx of orgs) {
@@ -166,7 +169,7 @@ describe('async delivery', () => {
       expect(lag.heldBackDeliveries).toBeGreaterThan(0);
       expect(lag.oldestBlockingTransaction?.kind).toBe('session');
       await blocker.query('COMMIT');
-      await t.core.events.drain();
+      await t.core.events.drain(HORIZON);
       expect(delivered.map((e) => (e.payload as { title: string }).title)).toEqual(['held']);
     } finally {
       await blocker.end();
@@ -175,7 +178,7 @@ describe('async delivery', () => {
 
   it('cleans up delivered events after the retention', async () => {
     await t.core.api.notes.create({ title: 'old' }, testCallContext());
-    await t.core.events.drain();
+    await t.core.events.drain(HORIZON);
     expect(await t.core.events.cleanup()).toBeGreaterThan(0);
     const [row] = await query<{ n: number }>(
       t.db,
