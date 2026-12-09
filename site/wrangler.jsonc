@@ -1,0 +1,11 @@
+// The landing page as a static-assets Worker (Cloudflare Workers Builds).
+// Deploy command: npx wrangler deploy --config site/wrangler.jsonc
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "counterbook-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+}

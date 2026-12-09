@@ -17,6 +17,7 @@ export default defineConfig(
       '**/.nx/**',
       '**/migrations/**',
       'site/.astro/**',
+      '**/.wrangler/**',
     ],
   },
   js.configs.recommended,

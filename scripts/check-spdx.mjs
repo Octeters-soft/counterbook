@@ -14,6 +14,7 @@ const skipDirs = new Set([
   '.snippets',
   'cache',
   '.astro',
+  '.wrangler',
 ]);
 
 function* walk(dir) {

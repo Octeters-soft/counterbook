@@ -19,3 +19,6 @@ docs/reference/api/
 
 # The bundled package that goes to npm (scripts/bundle.mjs)
 packages/counterbook/pkg/
+
+# Wrangler (Cloudflare) local state
+.wrangler/

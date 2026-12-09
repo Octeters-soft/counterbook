@@ -1,0 +1,11 @@
+// The docs as a static-assets Worker (Cloudflare Workers Builds).
+// Deploy command: npx wrangler deploy --config docs/wrangler.jsonc
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "counterbook-docs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./.vitepress/dist",
+    "not_found_handling": "404-page",
+  },
+}

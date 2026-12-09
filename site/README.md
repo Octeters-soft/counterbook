@@ -36,37 +36,33 @@ PUBLIC_SITE_URL=https://brandbro.site PUBLIC_DOCS_URL=https://docs.brandbro.site
 The site is not an Nx target (`"nx": { "includedScripts": [] }`), so `pnpm build` and CI for the
 library do not build it.
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare (Workers Builds)
 
-Create a Pages project connected to this repository with:
+The landing page and the docs are two static-assets Workers built from this repository. Each has
+a `wrangler.jsonc` ([site](wrangler.jsonc), [docs](../docs/wrangler.jsonc)) that names the
+Worker and the folder to upload. Create each Worker from **Workers & Pages → Create → Import a
+repository**, then set:
 
-| Setting                | Value                                                   |
-| ---------------------- | ------------------------------------------------------- |
-| Framework preset       | Astro                                                   |
-| Root directory         | _(empty: the repository root)_                          |
-| Build command          | `pnpm --filter @counterbook-examples/site build`        |
-| Build output directory | `site/dist`                                             |
-| Environment variables  | `PUBLIC_SITE_URL`, `PUBLIC_DOCS_URL`, `NODE_VERSION=22` |
+| Setting         | Landing page (`counterbook-site`)                            | Docs (`counterbook-docs`)                                           |
+| --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Root directory  | `/`                                                          | `/`                                                                 |
+| Build command   | `pnpm --filter @counterbook-examples/site build`             | `pnpm build && pnpm --filter @counterbook-examples/docs docs:build` |
+| Deploy command  | `npx wrangler deploy --config site/wrangler.jsonc`           | `npx wrangler deploy --config docs/wrangler.jsonc`                  |
+| Build variables | `PUBLIC_SITE_URL`, `PUBLIC_DOCS_URL`, `PNPM_VERSION=10.28.0` | `PNPM_VERSION=10.28.0`; optional `SITE_URL`, `DOCS_URL`             |
+| Custom domain   | `brandbro.site`                                              | `docs.brandbro.site`                                                |
 
-Add the root domain as the project's custom domain. [`public/_headers`](public/_headers) sets
-security headers and long-lived caching for hashed assets.
+- The Worker's name in the dashboard must match `name` in its `wrangler.jsonc`.
+- Variables are build variables (plain text), not runtime ones: both sites are static.
+- The root directory stays `/` because pnpm installs the whole workspace; `--config` tells
+  Wrangler which project to deploy. Without it, Wrangler stops at the workspace root.
+- The docs build runs `pnpm build` first because the API reference is generated from the built
+  packages. The docs logo links to `SITE_URL` (default `https://brandbro.site`) and the sitemap
+  uses `DOCS_URL` (default `https://docs.brandbro.site`). Leave `DOCS_BASE` unset.
+- [`public/_headers`](public/_headers) sets security headers and long-lived caching for hashed
+  assets.
+- Optional build watch paths: `site/*` and `packages/counterbook/package.json` for the landing
+  page (the version badge reads it), `docs/*` and `packages/*` for the docs.
 
 ## Open Graph image
 
 `public/og.png` is generated. After changing the tagline, run `node scripts/og-image.mjs`.
-
-## Deploy the docs to Cloudflare Pages
-
-The docs go on the `docs.` subdomain as a second Pages project from the same repository:
-
-| Setting                | Value                                                               |
-| ---------------------- | ------------------------------------------------------------------- |
-| Framework preset       | VitePress                                                           |
-| Root directory         | _(empty: the repository root)_                                      |
-| Build command          | `pnpm build && pnpm --filter @counterbook-examples/docs docs:build` |
-| Build output directory | `docs/.vitepress/dist`                                              |
-| Environment variables  | `NODE_VERSION=22`; optional `SITE_URL` and `DOCS_URL` to override   |
-
-`pnpm build` comes first because the API reference is generated from the built packages. The
-docs logo links to `SITE_URL` (default `https://brandbro.site`) and the sitemap uses `DOCS_URL`
-(default `https://docs.brandbro.site`). Leave `DOCS_BASE` unset so the docs are served from `/`.
