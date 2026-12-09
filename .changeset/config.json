@@ -6,6 +6,12 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": [],
-  "privatePackages": { "version": false, "tag": false }
+  "ignore": [
+    "@counterbook-examples/docs",
+    "@counterbook-examples/dummy-core",
+    "@counterbook-examples/country-pack-example",
+    "@counterbook-examples/industry-plugin-example",
+    "@counterbook-examples/host-app"
+  ],
+  "privatePackages": { "version": true, "tag": false }
 }
