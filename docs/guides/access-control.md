@@ -12,8 +12,8 @@ sessions and membership come from differs.
 | You have…                                        | Use                    | Members live in                   |
 | ------------------------------------------------ | ---------------------- | --------------------------------- |
 | better-auth with its organization plugin         | `betterAuthIdentity()` | better-auth's `member`            |
-| Your own login (JWT, session cookie, proxy auth) | `simpleIdentity()`     | `oc_platform.organization_member` |
-| A demo or a test                                 | `headerIdentity()`     | `oc_platform.organization_member` |
+| Your own login (JWT, session cookie, proxy auth) | `simpleIdentity()`     | `cb_platform.organization_member` |
+| A demo or a test                                 | `headerIdentity()`     | `cb_platform.organization_member` |
 
 Without platform, core calls whatever `core.authorizer` the host installs, and the scope helpers
 below do nothing.
@@ -21,7 +21,7 @@ below do nothing.
 ## 2. The better-auth pathway
 
 better-auth stays in charge of sign-up, sessions, organizations, invitations and members.
-counterbook reads its `member` table, in the same transaction as the call, so a removed member is
+Counter Book reads its `member` table, in the same transaction as the call, so a removed member is
 refused on their next call.
 
 ```ts
@@ -65,8 +65,8 @@ HTTP.
 
 - **The organization** of a call is the `x-counterbook-organization` header, otherwise the
   session's active organization. Either way the user must be a member of it.
-- **better-auth's `owner` role** holds every counterbook permission. `admin` and `member` hold
-  none unless `roleMap` maps them to counterbook role keys. A mapped key with no role in the
+- **better-auth's `owner` role** holds every Counter Book permission. `admin` and `member` hold
+  none unless `roleMap` maps them to Counter Book role keys. A mapped key with no role in the
   organization grants nothing. A member with several roles (`member,admin`) gets each mapping.
 - **Changing a better-auth role** takes effect on the next call. Nothing is cached.
 - **Removal:** grants count only while the user is a member. `counterbookOrganizationHooks` deletes
@@ -79,7 +79,7 @@ HTTP.
 - `memberTable` must have `organizationId`, `userId` and `role`; `betterAuthIdentity` throws at
   construction otherwise.
 - better-auth's own access control (`createAccessControl`, `hasPermission`) keeps working for
-  your own resources. counterbook does not read it.
+  your own resources. Counter Book does not read it.
 
 ## 3. The simple pathway
 
@@ -165,7 +165,7 @@ await core.api.platform.grant({ userId: 'user_2', roleId: clerk.id, scopeId: nor
 
 ## 6. API clients
 
-An API client lets another system (an integration, a script, a back end) call counterbook without a
+An API client lets another system (an integration, a script, a back end) call Counter Book without a
 user session. It belongs to one organization, works on both pathways, and acts as itself: audit
 rows record `{ type: 'apiClient', clientId }`.
 

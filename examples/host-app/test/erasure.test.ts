@@ -293,9 +293,9 @@ describe('erasure end to end', () => {
     // The scan does find what is still there: plain display and contact names, and the stored
     // response of the keyed creation.
     expect((await leaks([SUPPLIER.displayName, CONTACT.name])).sort()).toEqual([
-      `oc_core.processed_request.response: ${SUPPLIER.displayName}`,
-      `oc_dummy.contact.name: ${CONTACT.name}`,
-      `oc_party.party.display_name: ${SUPPLIER.displayName}`,
+      `cb_core.processed_request.response: ${SUPPLIER.displayName}`,
+      `cb_dummy.contact.name: ${CONTACT.name}`,
+      `cb_party.party.display_name: ${SUPPLIER.displayName}`,
     ]);
 
     // 4. Erase both people and the contact.
@@ -353,7 +353,7 @@ describe('erasure end to end', () => {
 
     // 5e. One erasure record per subject, the event, and an append-only audit trail.
     const erasures = await t.db.execute(
-      sql`SELECT subject_type, subject_id, reason FROM oc_core.personal_data_erasure
+      sql`SELECT subject_type, subject_id, reason FROM cb_core.personal_data_erasure
            WHERE organization_id = ${organizationId} ORDER BY subject_type, subject_id`,
     );
     expect(erasures.rows).toHaveLength(3);
@@ -361,7 +361,7 @@ describe('erasure end to end', () => {
       new Set([supplier.id, customer.id, contact.id]),
     );
     const events = await t.db.execute(
-      sql`SELECT type, count(*)::int AS n FROM oc_core.event_log
+      sql`SELECT type, count(*)::int AS n FROM cb_core.event_log
            WHERE organization_id = ${organizationId}
              AND type IN ('party.party.erased', 'core.pii.erased')
            GROUP BY type ORDER BY type`,

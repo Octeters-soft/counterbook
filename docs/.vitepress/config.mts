@@ -61,7 +61,7 @@ const guides = [
 ] as const;
 
 export default defineConfig({
-  title: 'counterbook',
+  title: 'Counter Book',
   description: 'Headless business-core plugins for TypeScript',
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,

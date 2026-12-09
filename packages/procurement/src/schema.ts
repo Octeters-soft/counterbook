@@ -16,7 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const ocProcurement = pgSchema('oc_procurement');
+export const cbProcurement = pgSchema('cb_procurement');
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -29,7 +29,7 @@ export type IssuedVariance = (typeof ISSUED_VARIANCES)[number];
 export const BILL_BEFORE = ['never', 'nonStock'] as const;
 export type BillBeforeReceipt = (typeof BILL_BEFORE)[number];
 
-export const settings = ocProcurement.table('settings', {
+export const settings = cbProcurement.table('settings', {
   organizationId: text('organization_id').primaryKey(),
   receiptTolerancePct: integer('receipt_tolerance_pct').notNull().default(0),
   priceTolerancePct: integer('price_tolerance_pct').notNull().default(0),
@@ -50,7 +50,7 @@ export const REQUISITION_STATUSES = [
 ] as const;
 export type RequisitionStatus = (typeof REQUISITION_STATUSES)[number];
 
-export const purchaseRequisition = ocProcurement.table(
+export const purchaseRequisition = cbProcurement.table(
   'purchase_requisition',
   {
     id: uuid('id').primaryKey(),
@@ -73,7 +73,7 @@ export const purchaseRequisition = ocProcurement.table(
   ],
 );
 
-export const purchaseRequisitionLine = ocProcurement.table(
+export const purchaseRequisitionLine = cbProcurement.table(
   'purchase_requisition_line',
   {
     id: uuid('id').primaryKey(),
@@ -99,7 +99,7 @@ export const purchaseRequisitionLine = ocProcurement.table(
 export const RFQ_STATUSES = ['draft', 'sent', 'closed', 'cancelled'] as const;
 export type RfqStatus = (typeof RFQ_STATUSES)[number];
 
-export const requestForQuotation = ocProcurement.table(
+export const requestForQuotation = cbProcurement.table(
   'request_for_quotation',
   {
     id: uuid('id').primaryKey(),
@@ -118,7 +118,7 @@ export const requestForQuotation = ocProcurement.table(
   ],
 );
 
-export const requestForQuotationLine = ocProcurement.table(
+export const requestForQuotationLine = cbProcurement.table(
   'request_for_quotation_line',
   {
     id: uuid('id').primaryKey(),
@@ -139,7 +139,7 @@ export const requestForQuotationLine = ocProcurement.table(
   (t) => [index('request_for_quotation_line_request_idx').on(t.requestForQuotationId)],
 );
 
-export const requestForQuotationSupplier = ocProcurement.table(
+export const requestForQuotationSupplier = cbProcurement.table(
   'request_for_quotation_supplier',
   {
     requestForQuotationId: uuid('request_for_quotation_id')
@@ -154,7 +154,7 @@ export const requestForQuotationSupplier = ocProcurement.table(
 export const QUOTATION_STATUSES = ['draft', 'submitted', 'expired'] as const;
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 
-export const supplierQuotation = ocProcurement.table(
+export const supplierQuotation = cbProcurement.table(
   'supplier_quotation',
   {
     id: uuid('id').primaryKey(),
@@ -174,7 +174,7 @@ export const supplierQuotation = ocProcurement.table(
   (t) => [index('supplier_quotation_request_idx').on(t.requestForQuotationId)],
 );
 
-export const supplierQuotationLine = ocProcurement.table(
+export const supplierQuotationLine = cbProcurement.table(
   'supplier_quotation_line',
   {
     id: uuid('id').primaryKey(),
@@ -196,7 +196,7 @@ export const supplierQuotationLine = ocProcurement.table(
 export const COMPARISON_STATUSES = ['draft', 'submitted', 'approved', 'cancelled'] as const;
 export type ComparisonStatus = (typeof COMPARISON_STATUSES)[number];
 
-export const quotationComparison = ocProcurement.table(
+export const quotationComparison = cbProcurement.table(
   'quotation_comparison',
   {
     id: uuid('id').primaryKey(),
@@ -214,7 +214,7 @@ export const quotationComparison = ocProcurement.table(
   (t) => [index('quotation_comparison_request_idx').on(t.requestForQuotationId)],
 );
 
-export const quotationComparisonLine = ocProcurement.table(
+export const quotationComparisonLine = cbProcurement.table(
   'quotation_comparison_line',
   {
     id: uuid('id').primaryKey(),
@@ -237,7 +237,7 @@ export const quotationComparisonLine = ocProcurement.table(
 export const ORDER_STATUSES = ['draft', 'submitted', 'open', 'closed', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const purchaseOrder = ocProcurement.table(
+export const purchaseOrder = cbProcurement.table(
   'purchase_order',
   {
     id: uuid('id').primaryKey(),
@@ -262,7 +262,7 @@ export const purchaseOrder = ocProcurement.table(
   ],
 );
 
-export const purchaseOrderLine = ocProcurement.table(
+export const purchaseOrderLine = cbProcurement.table(
   'purchase_order_line',
   {
     id: uuid('id').primaryKey(),
@@ -289,7 +289,7 @@ export const purchaseOrderLine = ocProcurement.table(
 export const RECEIPT_STATUSES = ['draft', 'posted', 'reversed'] as const;
 export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
-export const goodsReceipt = ocProcurement.table(
+export const goodsReceipt = cbProcurement.table(
   'goods_receipt',
   {
     id: uuid('id').primaryKey(),
@@ -309,7 +309,7 @@ export const goodsReceipt = ocProcurement.table(
   (t) => [index('goods_receipt_order_idx').on(t.orderId)],
 );
 
-export const goodsReceiptLine = ocProcurement.table(
+export const goodsReceiptLine = cbProcurement.table(
   'goods_receipt_line',
   {
     id: uuid('id').primaryKey(),
@@ -332,7 +332,7 @@ export const goodsReceiptLine = ocProcurement.table(
   (t) => [index('goods_receipt_line_receipt_idx').on(t.receiptId)],
 );
 
-export const billMatch = ocProcurement.table(
+export const billMatch = cbProcurement.table(
   'bill_match',
   {
     id: uuid('id').primaryKey(),
@@ -346,7 +346,7 @@ export const billMatch = ocProcurement.table(
   (t) => [uniqueIndex('bill_match_bill_idx').on(t.organizationId, t.billId)],
 );
 
-export const billMatchLine = ocProcurement.table(
+export const billMatchLine = cbProcurement.table(
   'bill_match_line',
   {
     id: uuid('id').primaryKey(),
@@ -371,7 +371,7 @@ export const billMatchLine = ocProcurement.table(
 export const RETURN_STATUSES = ['draft', 'posted'] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
-export const supplierReturn = ocProcurement.table(
+export const supplierReturn = cbProcurement.table(
   'supplier_return',
   {
     id: uuid('id').primaryKey(),
@@ -390,7 +390,7 @@ export const supplierReturn = ocProcurement.table(
   (t) => [index('supplier_return_receipt_idx').on(t.receiptId)],
 );
 
-export const supplierReturnLine = ocProcurement.table(
+export const supplierReturnLine = cbProcurement.table(
   'supplier_return_line',
   {
     id: uuid('id').primaryKey(),
@@ -408,7 +408,7 @@ export const supplierReturnLine = ocProcurement.table(
 );
 
 /** One row per bill whose variance and budget consume have been applied. */
-export const processedBill = ocProcurement.table(
+export const processedBill = cbProcurement.table(
   'processed_bill',
   {
     organizationId: text('organization_id').notNull(),

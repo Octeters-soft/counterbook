@@ -21,9 +21,9 @@ export const xid8 = customType<{ data: string; driverData: string }>({
   },
 });
 
-export const ocCore = pgSchema('oc_core');
+export const cbCore = pgSchema('cb_core');
 
-export const processedRequest = ocCore.table(
+export const processedRequest = cbCore.table(
   'processed_request',
   {
     organizationId: text('organization_id').notNull(),
@@ -50,7 +50,7 @@ export const processedRequest = ocCore.table(
   ],
 );
 
-export const eventLog = ocCore.table(
+export const eventLog = cbCore.table(
   'event_log',
   {
     id: uuid('id').primaryKey(),
@@ -72,7 +72,7 @@ export const eventLog = ocCore.table(
   ],
 );
 
-export const eventDelivery = ocCore.table(
+export const eventDelivery = cbCore.table(
   'event_delivery',
   {
     listenerId: text('listener_id').notNull(),
@@ -98,7 +98,7 @@ export const eventDelivery = ocCore.table(
   ],
 );
 
-export const documentNumberCounter = ocCore.table(
+export const documentNumberCounter = cbCore.table(
   'document_number_counter',
   {
     organizationId: text('organization_id').notNull(),
@@ -110,7 +110,7 @@ export const documentNumberCounter = ocCore.table(
   (t) => [primaryKey({ columns: [t.organizationId, t.seriesId, t.periodKey] })],
 );
 
-export const personalData = ocCore.table(
+export const personalData = cbCore.table(
   'personal_data',
   {
     id: uuid('id').primaryKey(),
@@ -133,7 +133,7 @@ export const personalData = ocCore.table(
 );
 
 /** One row per erasure request that redacted something (insert-only). */
-export const personalDataErasure = ocCore.table(
+export const personalDataErasure = cbCore.table(
   'personal_data_erasure',
   {
     id: uuid('id').primaryKey(),

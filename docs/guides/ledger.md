@@ -1,6 +1,6 @@
 # Using the ledger
 
-Every balance in counterbook (money, stock, budget) lives in `counterbook/ledger`. This guide shows
+Every balance in Counter Book (money, stock, budget) lives in `counterbook/ledger`. This guide shows
 how a plugin posts to it and extends it.
 
 With `counterbook/accounting` installed, only accounting writes the `gl` book: plugins post GL

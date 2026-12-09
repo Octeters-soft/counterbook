@@ -1,4 +1,4 @@
-# counterbook/procurement
+# Counter Book · procurement
 
 Buying, from requisition to bill: requisitions, requests for quotation, supplier quotations,
 comparisons, purchase orders, goods receipts, the bill match, supplier returns and direct

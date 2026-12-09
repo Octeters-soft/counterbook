@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_inventory.adjustment_reason": {
+    "cb_inventory.adjustment_reason": {
       "name": "adjustment_reason",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -76,9 +76,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.backdated_cost_adjustment": {
+    "cb_inventory.backdated_cost_adjustment": {
       "name": "backdated_cost_adjustment",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -152,7 +152,7 @@
           "name": "backdated_cost_adjustment_revaluation_id_movement_id_fk",
           "tableFrom": "backdated_cost_adjustment",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "revaluation_id"
           ],
@@ -166,7 +166,7 @@
           "name": "backdated_cost_adjustment_movement_id_movement_id_fk",
           "tableFrom": "backdated_cost_adjustment",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "movement_id"
           ],
@@ -183,9 +183,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.fifo_cost_layer": {
+    "cb_inventory.fifo_cost_layer": {
       "name": "fifo_cost_layer",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -225,7 +225,7 @@
           "identity": {
             "type": "always",
             "name": "fifo_cost_layer_sequence_no_seq",
-            "schema": "oc_inventory",
+            "schema": "cb_inventory",
             "increment": "1",
             "startWith": "1",
             "minValue": "1",
@@ -327,7 +327,7 @@
           "name": "fifo_cost_layer_location_id_location_id_fk",
           "tableFrom": "fifo_cost_layer",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "location_id"
           ],
@@ -341,7 +341,7 @@
           "name": "fifo_cost_layer_item_id_item_id_fk",
           "tableFrom": "fifo_cost_layer",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -355,7 +355,7 @@
           "name": "fifo_cost_layer_movement_id_movement_id_fk",
           "tableFrom": "fifo_cost_layer",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "movement_id"
           ],
@@ -372,9 +372,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.item_valuation_method": {
+    "cb_inventory.item_valuation_method": {
       "name": "item_valuation_method",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -442,7 +442,7 @@
           "name": "item_valuation_method_item_id_item_id_fk",
           "tableFrom": "item_valuation_method",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -459,9 +459,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.location": {
+    "cb_inventory.location": {
       "name": "location",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -604,7 +604,7 @@
           "name": "location_parent_id_location_id_fk",
           "tableFrom": "location",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "parent_id"
           ],
@@ -621,9 +621,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.movement": {
+    "cb_inventory.movement": {
       "name": "movement",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -900,7 +900,7 @@
           "name": "movement_location_id_location_id_fk",
           "tableFrom": "movement",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "location_id"
           ],
@@ -914,7 +914,7 @@
           "name": "movement_returned_movement_id_movement_id_fk",
           "tableFrom": "movement",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "returned_movement_id"
           ],
@@ -928,7 +928,7 @@
           "name": "movement_reversal_of_id_movement_id_fk",
           "tableFrom": "movement",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "reversal_of_id"
           ],
@@ -945,9 +945,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.movement_line": {
+    "cb_inventory.movement_line": {
       "name": "movement_line",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "movement_id": {
           "name": "movement_id",
@@ -1058,7 +1058,7 @@
           "name": "movement_line_movement_id_movement_id_fk",
           "tableFrom": "movement_line",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "movement_id"
           ],
@@ -1072,7 +1072,7 @@
           "name": "movement_line_item_id_item_id_fk",
           "tableFrom": "movement_line",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -1086,7 +1086,7 @@
           "name": "movement_line_unit_id_unit_of_measure_id_fk",
           "tableFrom": "movement_line",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "unit_id"
           ],
@@ -1111,9 +1111,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.opening_stock_import": {
+    "cb_inventory.opening_stock_import": {
       "name": "opening_stock_import",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1175,9 +1175,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.reservation": {
+    "cb_inventory.reservation": {
       "name": "reservation",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -1335,7 +1335,7 @@
           "name": "reservation_location_id_location_id_fk",
           "tableFrom": "reservation",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "location_id"
           ],
@@ -1349,7 +1349,7 @@
           "name": "reservation_item_id_item_id_fk",
           "tableFrom": "reservation",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -1366,9 +1366,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.stock_account_override": {
+    "cb_inventory.stock_account_override": {
       "name": "stock_account_override",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1415,7 +1415,7 @@
           "name": "stock_account_override_account_id_account_id_fk",
           "tableFrom": "stock_account_override",
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsFrom": [
             "account_id"
           ],
@@ -1441,9 +1441,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.stock_count": {
+    "cb_inventory.stock_count": {
       "name": "stock_count",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -1576,7 +1576,7 @@
           "name": "stock_count_location_id_location_id_fk",
           "tableFrom": "stock_count",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "location_id"
           ],
@@ -1590,7 +1590,7 @@
           "name": "stock_count_gain_movement_id_movement_id_fk",
           "tableFrom": "stock_count",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "gain_movement_id"
           ],
@@ -1604,7 +1604,7 @@
           "name": "stock_count_loss_movement_id_movement_id_fk",
           "tableFrom": "stock_count",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "loss_movement_id"
           ],
@@ -1621,9 +1621,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.stock_count_line": {
+    "cb_inventory.stock_count_line": {
       "name": "stock_count_line",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "stock_count_id": {
           "name": "stock_count_id",
@@ -1674,7 +1674,7 @@
           "name": "stock_count_line_stock_count_id_stock_count_id_fk",
           "tableFrom": "stock_count_line",
           "tableTo": "stock_count",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "stock_count_id"
           ],
@@ -1688,7 +1688,7 @@
           "name": "stock_count_line_item_id_item_id_fk",
           "tableFrom": "stock_count_line",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -1713,9 +1713,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.transfer": {
+    "cb_inventory.transfer": {
       "name": "transfer",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "id": {
           "name": "id",
@@ -1855,7 +1855,7 @@
           "name": "transfer_from_location_id_location_id_fk",
           "tableFrom": "transfer",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "from_location_id"
           ],
@@ -1869,7 +1869,7 @@
           "name": "transfer_to_location_id_location_id_fk",
           "tableFrom": "transfer",
           "tableTo": "location",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "to_location_id"
           ],
@@ -1883,7 +1883,7 @@
           "name": "transfer_dispatch_movement_id_movement_id_fk",
           "tableFrom": "transfer",
           "tableTo": "movement",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "dispatch_movement_id"
           ],
@@ -1900,9 +1900,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_inventory.transfer_line": {
+    "cb_inventory.transfer_line": {
       "name": "transfer_line",
-      "schema": "oc_inventory",
+      "schema": "cb_inventory",
       "columns": {
         "transfer_id": {
           "name": "transfer_id",
@@ -2005,7 +2005,7 @@
           "name": "transfer_line_transfer_id_transfer_id_fk",
           "tableFrom": "transfer_line",
           "tableTo": "transfer",
-          "schemaTo": "oc_inventory",
+          "schemaTo": "cb_inventory",
           "columnsFrom": [
             "transfer_id"
           ],
@@ -2019,7 +2019,7 @@
           "name": "transfer_line_item_id_item_id_fk",
           "tableFrom": "transfer_line",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -2033,7 +2033,7 @@
           "name": "transfer_line_unit_id_unit_of_measure_id_fk",
           "tableFrom": "transfer_line",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "unit_id"
           ],
@@ -2061,7 +2061,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_inventory": "oc_inventory"
+    "cb_inventory": "cb_inventory"
   },
   "sequences": {},
   "roles": {},

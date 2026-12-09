@@ -202,8 +202,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, organization_id text NOT NULL, status text NOT NULL,
       amount bigint NOT NULL, currency text NOT NULL, functional_amount bigint,
       dimensions jsonb NOT NULL, created_by text, reason text);
-    CREATE SCHEMA IF NOT EXISTS oc_accounting;
-    CREATE TABLE IF NOT EXISTS oc_accounting.settings (
+    CREATE SCHEMA IF NOT EXISTS cb_accounting;
+    CREATE TABLE IF NOT EXISTS cb_accounting.settings (
       organization_id text PRIMARY KEY, functional_currency text NOT NULL,
       currency_precision integer NOT NULL);
   `);
@@ -247,7 +247,7 @@ async function newOrg(options: { currency?: string } = {}) {
   await api.platform.grant({ userId: 'dee', roleId: clerk.id }, owner);
   if (options.currency) {
     await t.pool.query(
-      'INSERT INTO oc_accounting.settings (organization_id, functional_currency, currency_precision) VALUES ($1, $2, 2)',
+      'INSERT INTO cb_accounting.settings (organization_id, functional_currency, currency_precision) VALUES ($1, $2, 2)',
       [organizationId, options.currency],
     );
   }
@@ -333,7 +333,7 @@ describe('approvals engine', () => {
     ).rejects.toMatchObject({ code: 'APPROVAL_REQUEST_CLOSED' });
     // Once decided, the history cannot be rewritten.
     await expect(
-      t.pool.query(`UPDATE oc_platform.approval_history SET kind = 'x' WHERE request_id = $1`, [
+      t.pool.query(`UPDATE cb_platform.approval_history SET kind = 'x' WHERE request_id = $1`, [
         detail.id,
       ]),
     ).rejects.toThrow(/append-only/);

@@ -14,17 +14,17 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const ocParty = pgSchema('oc_party');
+export const cbParty = pgSchema('cb_party');
 
-export const partyKind = ocParty.enum('party_kind', ['person', 'organization']);
-export const partyStatus = ocParty.enum('party_status', ['active', 'inactive', 'blocked']);
+export const partyKind = cbParty.enum('party_kind', ['person', 'organization']);
+export const partyStatus = cbParty.enum('party_status', ['active', 'inactive', 'blocked']);
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
-export const party = ocParty.table(
+export const party = cbParty.table(
   'party',
   {
     id: uuid('id').primaryKey(),
@@ -55,7 +55,7 @@ export const party = ocParty.table(
   ],
 );
 
-export const partyRole = ocParty.table(
+export const partyRole = cbParty.table(
   'party_role',
   {
     partyId: uuid('party_id')
@@ -73,7 +73,7 @@ export const partyRole = ocParty.table(
   ],
 );
 
-export const contact = ocParty.table('contact', {
+export const contact = cbParty.table('contact', {
   id: uuid('id').primaryKey(),
   partyId: uuid('party_id')
     .notNull()
@@ -91,7 +91,7 @@ export const contact = ocParty.table('contact', {
   ...timestamps,
 });
 
-export const address = ocParty.table('address', {
+export const address = cbParty.table('address', {
   id: uuid('id').primaryKey(),
   partyId: uuid('party_id')
     .notNull()
@@ -108,7 +108,7 @@ export const address = ocParty.table('address', {
   ...timestamps,
 });
 
-export const taxIdentifier = ocParty.table(
+export const taxIdentifier = cbParty.table(
   'tax_identifier',
   {
     id: uuid('id').primaryKey(),
@@ -133,7 +133,7 @@ export const taxIdentifier = ocParty.table(
   ],
 );
 
-export const payoutMethod = ocParty.table('payout_method', {
+export const payoutMethod = cbParty.table('payout_method', {
   id: uuid('id').primaryKey(),
   partyId: uuid('party_id')
     .notNull()

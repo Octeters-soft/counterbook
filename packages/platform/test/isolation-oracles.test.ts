@@ -47,7 +47,7 @@ const leaky = definePlugin({
       kind: 'mutation',
       async handler(input, ctx) {
         await ctx.tx.execute(sql`
-          INSERT INTO oc_core.personal_data_erasure (id, organization_id, subject_type, subject_id, actor, erased_fields, call_id)
+          INSERT INTO cb_core.personal_data_erasure (id, organization_id, subject_type, subject_id, actor, erased_fields, call_id)
           VALUES (${uuidv7()}, ${ctx.organizationId}, 'leaky', ${input.scopeId}, '{}'::jsonb, 0, ${ctx.callId})`);
         return { ok: true };
       },

@@ -2,7 +2,7 @@
   "name": "@counterbook/platform",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook platform: role-based access control on better-auth or a simple membership table.",
+  "description": "Counter Book platform: role-based access control on better-auth or a simple membership table.",
   "license": "MIT",
   "repository": {
     "type": "git",

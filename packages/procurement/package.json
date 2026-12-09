@@ -2,7 +2,7 @@
   "name": "@counterbook/procurement",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook procurement: requisition, quotation, purchase order, goods receipt, bill match and supplier return.",
+  "description": "Counter Book procurement: requisition, quotation, purchase order, goods receipt, bill match and supplier return.",
   "license": "MIT",
   "repository": {
     "type": "git",

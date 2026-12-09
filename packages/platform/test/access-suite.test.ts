@@ -95,7 +95,7 @@ describe.each([
     // Simulate a removal that skipped the cleanup: the grant stays but counts for nothing.
     await w.removeMember(o.organizationId, 'ada', 'eve');
     await w.t.pool.query(
-      `INSERT INTO oc_platform.role_assignment (id, organization_id, user_id, role_id, created_by)
+      `INSERT INTO cb_platform.role_assignment (id, organization_id, user_id, role_id, created_by)
        VALUES (gen_random_uuid(), $1, $2, $3, '{}'::jsonb)`,
       [o.organizationId, eve, grant.roleId],
     );
@@ -130,7 +130,7 @@ describe.each([
     expect(key).toMatch(new RegExp(`^oc_${client.keyPrefix}_`));
     // Only a hash is stored: the secret appears nowhere in the client's row.
     const stored = await w.t.pool.query<{ row: string }>(
-      `SELECT row_to_json(c)::text AS row FROM oc_platform.api_client c WHERE id = $1`,
+      `SELECT row_to_json(c)::text AS row FROM cb_platform.api_client c WHERE id = $1`,
       [client.id],
     );
     expect(stored.rows[0]?.row).not.toContain(parseApiKey(key)?.secret);

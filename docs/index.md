@@ -1,7 +1,7 @@
 ---
 layout: home
 hero:
-  name: counterbook
+  name: Counter Book
   text: Headless business-core plugins for TypeScript
   tagline: A double-entry ledger, accounting, inventory, procurement, budgets and access control, installed into your own app. They own their tables and their API; you own the UI.
   actions:

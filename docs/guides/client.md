@@ -1,6 +1,6 @@
 # The typed client
 
-`counterbook/client` calls counterbook's HTTP endpoints from a browser, a mobile app or another
+`counterbook/client` calls Counter Book's HTTP endpoints from a browser, a mobile app or another
 service, with the inputs and outputs typed from the plugins' own schemas. It has no runtime
 dependencies and runs wherever `fetch` does.
 
@@ -103,7 +103,7 @@ try {
 ```
 
 The client adds two codes of its own: `CLIENT_INPUT_INVALID` (the call was not sent) and
-`CLIENT_RESPONSE_INVALID` (the answer was not counterbook's JSON, for example a proxy's HTML page).
+`CLIENT_RESPONSE_INVALID` (the answer was not Counter Book's JSON, for example a proxy's HTML page).
 A network failure is not wrapped: the error that `fetch` threw reaches you unchanged.
 
 ## Retries and offline clients

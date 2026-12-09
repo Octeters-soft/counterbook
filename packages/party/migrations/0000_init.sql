@@ -1,8 +1,8 @@
-CREATE SCHEMA "oc_party";
+CREATE SCHEMA "cb_party";
 --> statement-breakpoint
-CREATE TYPE "oc_party"."party_kind" AS ENUM('person', 'organization');--> statement-breakpoint
-CREATE TYPE "oc_party"."party_status" AS ENUM('active', 'inactive', 'blocked');--> statement-breakpoint
-CREATE TABLE "oc_party"."address" (
+CREATE TYPE "cb_party"."party_kind" AS ENUM('person', 'organization');--> statement-breakpoint
+CREATE TYPE "cb_party"."party_status" AS ENUM('active', 'inactive', 'blocked');--> statement-breakpoint
+CREATE TABLE "cb_party"."address" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"party_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE "oc_party"."address" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_party"."contact" (
+CREATE TABLE "cb_party"."contact" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"party_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -32,15 +32,15 @@ CREATE TABLE "oc_party"."contact" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_party"."party" (
+CREATE TABLE "cb_party"."party" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
-	"kind" "oc_party"."party_kind" NOT NULL,
+	"kind" "cb_party"."party_kind" NOT NULL,
 	"code" text,
 	"display_name" text NOT NULL,
 	"legal_name_encrypted_id" uuid,
 	"legal_name" text,
-	"status" "oc_party"."party_status" DEFAULT 'active' NOT NULL,
+	"status" "cb_party"."party_status" DEFAULT 'active' NOT NULL,
 	"notes" text,
 	"custom_fields" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"custom_fields_private" jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE "oc_party"."party" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_party"."party_role" (
+CREATE TABLE "cb_party"."party_role" (
 	"party_id" uuid NOT NULL,
 	"role" text NOT NULL,
 	"organization_id" text NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE "oc_party"."party_role" (
 	CONSTRAINT "party_role_pk" PRIMARY KEY("party_id","role")
 );
 --> statement-breakpoint
-CREATE TABLE "oc_party"."payout_method" (
+CREATE TABLE "cb_party"."payout_method" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"party_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE "oc_party"."payout_method" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_party"."tax_identifier" (
+CREATE TABLE "cb_party"."tax_identifier" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"party_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -89,13 +89,13 @@ CREATE TABLE "oc_party"."tax_identifier" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "oc_party"."address" ADD CONSTRAINT "address_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "oc_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_party"."contact" ADD CONSTRAINT "contact_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "oc_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_party"."party_role" ADD CONSTRAINT "party_role_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "oc_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_party"."payout_method" ADD CONSTRAINT "payout_method_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "oc_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_party"."tax_identifier" ADD CONSTRAINT "tax_identifier_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "oc_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "party_code_idx" ON "oc_party"."party" USING btree ("organization_id","code") WHERE code IS NOT NULL;--> statement-breakpoint
-CREATE INDEX "party_name_idx" ON "oc_party"."party" USING btree ("organization_id","display_name");--> statement-breakpoint
-CREATE INDEX "party_role_org_idx" ON "oc_party"."party_role" USING btree ("organization_id","role");--> statement-breakpoint
-CREATE UNIQUE INDEX "tax_identifier_unique_idx" ON "oc_party"."tax_identifier" USING btree ("organization_id","type","normalized_value") WHERE is_unique AND normalized_value IS NOT NULL;--> statement-breakpoint
-CREATE INDEX "tax_identifier_party_idx" ON "oc_party"."tax_identifier" USING btree ("party_id");
+ALTER TABLE "cb_party"."address" ADD CONSTRAINT "address_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "cb_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_party"."contact" ADD CONSTRAINT "contact_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "cb_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_party"."party_role" ADD CONSTRAINT "party_role_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "cb_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_party"."payout_method" ADD CONSTRAINT "payout_method_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "cb_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_party"."tax_identifier" ADD CONSTRAINT "tax_identifier_party_id_party_id_fk" FOREIGN KEY ("party_id") REFERENCES "cb_party"."party"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "party_code_idx" ON "cb_party"."party" USING btree ("organization_id","code") WHERE code IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "party_name_idx" ON "cb_party"."party" USING btree ("organization_id","display_name");--> statement-breakpoint
+CREATE INDEX "party_role_org_idx" ON "cb_party"."party_role" USING btree ("organization_id","role");--> statement-breakpoint
+CREATE UNIQUE INDEX "tax_identifier_unique_idx" ON "cb_party"."tax_identifier" USING btree ("organization_id","type","normalized_value") WHERE is_unique AND normalized_value IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "tax_identifier_party_idx" ON "cb_party"."tax_identifier" USING btree ("party_id");

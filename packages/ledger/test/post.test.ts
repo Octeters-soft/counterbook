@@ -200,10 +200,10 @@ describe('immutability', () => {
       ctx,
     );
     await expect(
-      t.db.execute(sql`UPDATE oc_ledger.posting SET amount = 4 WHERE transaction_id = ${tx.id}`),
+      t.db.execute(sql`UPDATE cb_ledger.posting SET amount = 4 WHERE transaction_id = ${tx.id}`),
     ).rejects.toThrow();
     await expect(
-      t.db.execute(sql`DELETE FROM oc_ledger.ledger_transaction WHERE id = ${tx.id}`),
+      t.db.execute(sql`DELETE FROM cb_ledger.ledger_transaction WHERE id = ${tx.id}`),
     ).rejects.toThrow();
   });
 

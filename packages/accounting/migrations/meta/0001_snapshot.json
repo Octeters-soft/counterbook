@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_accounting.account": {
+    "cb_accounting.account": {
       "name": "account",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -189,9 +189,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.account_dimension_requirement": {
+    "cb_accounting.account_dimension_requirement": {
       "name": "account_dimension_requirement",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -257,7 +257,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -279,9 +279,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.advance_payment_schedule": {
+    "cb_accounting.advance_payment_schedule": {
       "name": "advance_payment_schedule",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -365,7 +365,7 @@
             "payment_id"
           ],
           "tableTo": "payment",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -379,9 +379,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.advance_payment_schedule_line": {
+    "cb_accounting.advance_payment_schedule_line": {
       "name": "advance_payment_schedule_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "schedule_id": {
           "name": "schedule_id",
@@ -445,7 +445,7 @@
             "schedule_id"
           ],
           "tableTo": "advance_payment_schedule",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -464,9 +464,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.advance_recovery_line": {
+    "cb_accounting.advance_recovery_line": {
       "name": "advance_recovery_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "document_id": {
           "name": "document_id",
@@ -508,7 +508,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -522,7 +522,7 @@
             "payment_id"
           ],
           "tableTo": "payment",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -549,9 +549,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.bank_account": {
+    "cb_accounting.bank_account": {
       "name": "bank_account",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -682,7 +682,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -696,7 +696,7 @@
             "bank_party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -710,9 +710,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.bank_reconciliation": {
+    "cb_accounting.bank_reconciliation": {
       "name": "bank_reconciliation",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -781,7 +781,7 @@
             "bank_account_id"
           ],
           "tableTo": "bank_account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -795,9 +795,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.bank_reconciliation_match": {
+    "cb_accounting.bank_reconciliation_match": {
       "name": "bank_reconciliation_match",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -895,7 +895,7 @@
             "statement_line_id"
           ],
           "tableTo": "bank_statement_line",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -909,7 +909,7 @@
             "reconciliation_id"
           ],
           "tableTo": "bank_reconciliation",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -923,9 +923,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.bank_statement": {
+    "cb_accounting.bank_statement": {
       "name": "bank_statement",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1015,7 +1015,7 @@
             "bank_account_id"
           ],
           "tableTo": "bank_account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1029,9 +1029,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.bank_statement_line": {
+    "cb_accounting.bank_statement_line": {
       "name": "bank_statement_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1187,7 +1187,7 @@
             "statement_id"
           ],
           "tableTo": "bank_statement",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1201,7 +1201,7 @@
             "bank_account_id"
           ],
           "tableTo": "bank_account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1215,9 +1215,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.cheque": {
+    "cb_accounting.cheque": {
       "name": "cheque",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1359,7 +1359,7 @@
             "bank_account_id"
           ],
           "tableTo": "bank_account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1373,7 +1373,7 @@
             "drawn_on_bank_party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -1387,7 +1387,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -1401,7 +1401,7 @@
             "payment_id"
           ],
           "tableTo": "payment",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1420,9 +1420,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.cheque_history": {
+    "cb_accounting.cheque_history": {
       "name": "cheque_history",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1483,7 +1483,7 @@
             "cheque_id"
           ],
           "tableTo": "cheque",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1497,9 +1497,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.default_account": {
+    "cb_accounting.default_account": {
       "name": "default_account",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1584,7 +1584,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1598,9 +1598,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.dimension_type": {
+    "cb_accounting.dimension_type": {
       "name": "dimension_type",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1658,9 +1658,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.dimension_value": {
+    "cb_accounting.dimension_value": {
       "name": "dimension_value",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1731,9 +1731,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.fiscal_period": {
+    "cb_accounting.fiscal_period": {
       "name": "fiscal_period",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1851,7 +1851,7 @@
             "fiscal_year_id"
           ],
           "tableTo": "fiscal_year",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1865,9 +1865,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.fiscal_period_status_history": {
+    "cb_accounting.fiscal_period_status_history": {
       "name": "fiscal_period_status_history",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -1944,7 +1944,7 @@
             "period_id"
           ],
           "tableTo": "fiscal_period",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -1958,9 +1958,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.fiscal_year": {
+    "cb_accounting.fiscal_year": {
       "name": "fiscal_year",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -2065,9 +2065,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.guarantee": {
+    "cb_accounting.guarantee": {
       "name": "guarantee",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -2265,7 +2265,7 @@
             "issuing_bank_party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -2279,7 +2279,7 @@
             "counterparty_party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -2293,7 +2293,7 @@
             "margin_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2307,7 +2307,7 @@
             "bank_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2330,9 +2330,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.guarantee_alert": {
+    "cb_accounting.guarantee_alert": {
       "name": "guarantee_alert",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -2403,7 +2403,7 @@
             "guarantee_id"
           ],
           "tableTo": "guarantee",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2417,9 +2417,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.guarantee_history": {
+    "cb_accounting.guarantee_history": {
       "name": "guarantee_history",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -2486,7 +2486,7 @@
             "guarantee_id"
           ],
           "tableTo": "guarantee",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2500,9 +2500,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.invoice": {
+    "cb_accounting.invoice": {
       "name": "invoice",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -2846,7 +2846,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -2860,7 +2860,7 @@
             "control_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2874,7 +2874,7 @@
             "original_document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2888,7 +2888,7 @@
             "retention_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -2902,9 +2902,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.invoice_line": {
+    "cb_accounting.invoice_line": {
       "name": "invoice_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "document_id": {
           "name": "document_id",
@@ -3019,7 +3019,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3033,7 +3033,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3060,9 +3060,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.invoice_tax_line": {
+    "cb_accounting.invoice_tax_line": {
       "name": "invoice_tax_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "document_id": {
           "name": "document_id",
@@ -3149,7 +3149,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3163,7 +3163,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3190,9 +3190,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.invoice_withholding_line": {
+    "cb_accounting.invoice_withholding_line": {
       "name": "invoice_withholding_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "document_id": {
           "name": "document_id",
@@ -3258,7 +3258,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3272,7 +3272,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3299,9 +3299,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.journal": {
+    "cb_accounting.journal": {
       "name": "journal",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -3481,9 +3481,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.journal_line": {
+    "cb_accounting.journal_line": {
       "name": "journal_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "journal_id": {
           "name": "journal_id",
@@ -3583,7 +3583,7 @@
             "journal_id"
           ],
           "tableTo": "journal",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3597,7 +3597,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3611,7 +3611,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -3638,9 +3638,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.opening_balance_import": {
+    "cb_accounting.opening_balance_import": {
       "name": "opening_balance_import",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -3741,7 +3741,7 @@
             "posted_entry_id"
           ],
           "tableTo": "posted_entry",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3755,9 +3755,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.party_default_account": {
+    "cb_accounting.party_default_account": {
       "name": "party_default_account",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -3807,7 +3807,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -3821,7 +3821,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -3843,9 +3843,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.payment": {
+    "cb_accounting.payment": {
       "name": "payment",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -4131,7 +4131,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -4145,7 +4145,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4159,7 +4159,7 @@
             "cash_or_bank_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4173,7 +4173,7 @@
             "remainder_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4187,7 +4187,7 @@
             "cheque_id"
           ],
           "tableTo": "cheque",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4206,9 +4206,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.payment_allocation": {
+    "cb_accounting.payment_allocation": {
       "name": "payment_allocation",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "payment_id": {
           "name": "payment_id",
@@ -4273,7 +4273,7 @@
             "payment_id"
           ],
           "tableTo": "payment",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4287,7 +4287,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4314,9 +4314,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.payment_withholding_line": {
+    "cb_accounting.payment_withholding_line": {
       "name": "payment_withholding_line",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "payment_id": {
           "name": "payment_id",
@@ -4382,7 +4382,7 @@
             "payment_id"
           ],
           "tableTo": "payment",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4396,7 +4396,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4410,7 +4410,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4437,9 +4437,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.petty_cash_fund": {
+    "cb_accounting.petty_cash_fund": {
       "name": "petty_cash_fund",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -4558,7 +4558,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4572,7 +4572,7 @@
             "custodian_party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -4586,7 +4586,7 @@
             "bank_account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4605,9 +4605,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.posted_entry": {
+    "cb_accounting.posted_entry": {
       "name": "posted_entry",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -4753,9 +4753,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.posted_entry_ledger_link": {
+    "cb_accounting.posted_entry_ledger_link": {
       "name": "posted_entry_ledger_link",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "transaction_id": {
           "name": "transaction_id",
@@ -4801,7 +4801,7 @@
             "transaction_id"
           ],
           "tableTo": "ledger_transaction",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -4815,7 +4815,7 @@
             "posted_entry_id"
           ],
           "tableTo": "posted_entry",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4829,9 +4829,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.retention_release_schedule": {
+    "cb_accounting.retention_release_schedule": {
       "name": "retention_release_schedule",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -4919,7 +4919,7 @@
             "document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4933,7 +4933,7 @@
             "released_document_id"
           ],
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -4947,9 +4947,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.settings": {
+    "cb_accounting.settings": {
       "name": "settings",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -5046,9 +5046,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_accounting.settlement": {
+    "cb_accounting.settlement": {
       "name": "settlement",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -5243,7 +5243,7 @@
             "party_id"
           ],
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsTo": [
             "id"
           ],
@@ -5257,7 +5257,7 @@
             "transaction_id"
           ],
           "tableTo": "ledger_transaction",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -5276,9 +5276,9 @@
       },
       "isRLSEnabled": false
     },
-    "oc_accounting.year_end_close": {
+    "cb_accounting.year_end_close": {
       "name": "year_end_close",
-      "schema": "oc_accounting",
+      "schema": "cb_accounting",
       "columns": {
         "id": {
           "name": "id",
@@ -5388,7 +5388,7 @@
             "fiscal_year_id"
           ],
           "tableTo": "fiscal_year",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -5402,7 +5402,7 @@
             "posted_entry_id"
           ],
           "tableTo": "posted_entry",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -5419,7 +5419,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_accounting": "oc_accounting"
+    "cb_accounting": "cb_accounting"
   },
   "views": {},
   "sequences": {},

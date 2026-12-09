@@ -295,7 +295,7 @@ describe('scopes', () => {
             }
           }
           const rows = await t.db.execute<{ a: string; d: string; depth: number }>(
-            sql`SELECT ancestor_id AS a, descendant_id AS d, depth FROM oc_platform.scope_hierarchy
+            sql`SELECT ancestor_id AS a, descendant_id AS d, depth FROM cb_platform.scope_hierarchy
                  WHERE organization_id = ${org.organizationId}`,
           );
           const actual = rows.rows.map((r) => `${r.a}>${r.d}:${String(r.depth)}`);

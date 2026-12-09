@@ -81,7 +81,7 @@ describe('async delivery', () => {
     await t.core.events.drain({ ignoreBackoff: true, waitForHorizonMs: 10_000 });
     const rows = await query<{ status: string; attempts: number }>(
       t.db,
-      sql`SELECT status, attempts FROM oc_core.event_delivery
+      sql`SELECT status, attempts FROM cb_core.event_delivery
            WHERE listener_id = 'tags:collect' AND organization_id = ${ctx.organizationId}`,
     );
     expect(rows).toEqual([{ status: 'dead', attempts: 3 }]);
@@ -112,21 +112,21 @@ describe('async delivery', () => {
     for (const ctx of orgs) await t.core.api.notes.create({ title: 'q' }, ctx);
     const rows = await query<{ listener_id: string; organization_id: string }>(
       t.db,
-      sql`SELECT listener_id, organization_id FROM oc_core.event_delivery
+      sql`SELECT listener_id, organization_id FROM cb_core.event_delivery
            WHERE status = 'pending' ORDER BY listener_id, organization_id`,
     );
     expect(rows.length).toBeGreaterThan(200);
     const last = rows.at(-1);
     if (!last) throw new Error('unreachable');
     await t.db.execute(
-      sql`UPDATE oc_core.event_delivery SET next_attempt_at = now() + interval '1 hour'
+      sql`UPDATE cb_core.event_delivery SET next_attempt_at = now() + interval '1 hour'
            WHERE status = 'pending'
              AND NOT (listener_id = ${last.listener_id} AND organization_id = ${last.organization_id})`,
     );
     expect(await t.core.events.drain(HORIZON)).toBe(1);
     const [done] = await query<{ status: string }>(
       t.db,
-      sql`SELECT status FROM oc_core.event_delivery
+      sql`SELECT status FROM cb_core.event_delivery
            WHERE listener_id = ${last.listener_id} AND organization_id = ${last.organization_id}`,
     );
     expect(done?.status).toBe('done');
@@ -148,7 +148,7 @@ describe('async delivery', () => {
       const got = delivered.filter((e) => e.organizationId === ctx.organizationId).map((e) => e.id);
       const expected = await query<{ id: string }>(
         t.db,
-        sql`SELECT id FROM oc_core.event_log
+        sql`SELECT id FROM cb_core.event_log
              WHERE organization_id = ${ctx.organizationId} AND type = 'notes.note.created'
              ORDER BY db_transaction_id, sequence_no`,
       );
@@ -182,8 +182,8 @@ describe('async delivery', () => {
     expect(await t.core.events.cleanup()).toBeGreaterThan(0);
     const [row] = await query<{ n: number }>(
       t.db,
-      sql`SELECT count(*)::int AS n FROM oc_core.event_log e
-           WHERE EXISTS (SELECT 1 FROM oc_core.event_delivery d WHERE d.event_id = e.id AND d.status <> 'pending')`,
+      sql`SELECT count(*)::int AS n FROM cb_core.event_log e
+           WHERE EXISTS (SELECT 1 FROM cb_core.event_delivery d WHERE d.event_id = e.id AND d.status <> 'pending')`,
     );
     expect(row?.n).toBe(0);
   });

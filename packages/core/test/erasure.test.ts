@@ -179,7 +179,7 @@ describe('erasure', () => {
     });
     expect(await t.core.api.people.read({ refs: created.refs }, ctx)).toEqual({});
     const events = await t.db.execute(
-      sql`SELECT payload FROM oc_core.event_log
+      sql`SELECT payload FROM cb_core.event_log
           WHERE organization_id = ${org} AND type = 'core.pii.erased'`,
     );
     expect(events.rows).toEqual([
@@ -187,7 +187,7 @@ describe('erasure', () => {
     ]);
     expect(
       await pgCode(
-        t.db.execute(sql`DELETE FROM oc_core.personal_data_erasure WHERE organization_id = ${org}`),
+        t.db.execute(sql`DELETE FROM cb_core.personal_data_erasure WHERE organization_id = ${org}`),
       ),
     ).toBe('55000');
   });

@@ -1,6 +1,6 @@
 ## Why
 
-Someone installing counterbook into their own app gets a dense README and a guide per plugin, but no path from an empty project to a posted journal behind their own login. The pieces exist (`createCore`, platform identity, migrations, the HTTP handler, the host app). They are not in the order an integrator follows.
+Someone installing Counter Book into their own app gets a dense README and a guide per plugin, but no path from an empty project to a posted journal behind their own login. The pieces exist (`createCore`, platform identity, migrations, the HTTP handler, the host app). They are not in the order an integrator follows.
 
 ## What Changes
 

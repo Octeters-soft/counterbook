@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_dummy.contact": {
+    "cb_dummy.contact": {
       "name": "contact",
-      "schema": "oc_dummy",
+      "schema": "cb_dummy",
       "columns": {
         "id": {
           "name": "id",
@@ -87,7 +87,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_dummy": "oc_dummy"
+    "cb_dummy": "cb_dummy"
   },
   "sequences": {},
   "roles": {},

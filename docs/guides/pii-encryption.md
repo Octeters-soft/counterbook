@@ -1,7 +1,7 @@
 # Encrypting personal data
 
 Personal data (tax identifiers, contact details, PII extension fields) lives in core's PII store,
-`oc_core.personal_data`, and entities keep only a reference to it. Platform encrypts that store with
+`cb_core.personal_data`, and entities keep only a reference to it. Platform encrypts that store with
 AES-256-GCM. For retries, erasure and the store itself, see
 [Retries, offline clients and personal data](idempotency-and-pii.md).
 
@@ -24,7 +24,7 @@ platform({
 
 - Each key is 32 random bytes, given as base64 (`openssl rand -base64 32`) or as bytes. Key ids
   are lowercase letters, digits and dashes.
-- Keep the keys in your secrets store. counterbook never writes them to the database or logs.
+- Keep the keys in your secrets store. Counter Book never writes them to the database or logs.
 - **Losing a key loses every value encrypted with it.** Back the keys up like the database.
 - In production (`NODE_ENV=production`), platform refuses to start without a cipher. Where the
   data is not real (a demo), pass `pii: { allowPlaintext: true }`.

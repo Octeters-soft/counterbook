@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_platform.api_client": {
+    "cb_platform.api_client": {
       "name": "api_client",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -115,9 +115,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.approval_delegation": {
+    "cb_platform.approval_delegation": {
       "name": "approval_delegation",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -215,7 +215,7 @@
           "name": "approval_delegation_scope_fk",
           "tableFrom": "approval_delegation",
           "tableTo": "scope",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "scope_id"
@@ -234,18 +234,18 @@
       "checkConstraints": {
         "approval_delegation_range": {
           "name": "approval_delegation_range",
-          "value": "\"oc_platform\".\"approval_delegation\".\"starts_at\" < \"oc_platform\".\"approval_delegation\".\"ends_at\""
+          "value": "\"cb_platform\".\"approval_delegation\".\"starts_at\" < \"cb_platform\".\"approval_delegation\".\"ends_at\""
         },
         "approval_delegation_self": {
           "name": "approval_delegation_self",
-          "value": "\"oc_platform\".\"approval_delegation\".\"from_user_id\" <> \"oc_platform\".\"approval_delegation\".\"to_user_id\""
+          "value": "\"cb_platform\".\"approval_delegation\".\"from_user_id\" <> \"cb_platform\".\"approval_delegation\".\"to_user_id\""
         }
       },
       "isRLSEnabled": false
     },
-    "oc_platform.approval_history": {
+    "cb_platform.approval_history": {
       "name": "approval_history",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -337,7 +337,7 @@
           "name": "approval_history_request_fk",
           "tableFrom": "approval_history",
           "tableTo": "approval_request",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "request_id"
@@ -356,9 +356,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.approval_request": {
+    "cb_platform.approval_request": {
       "name": "approval_request",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -487,7 +487,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"approval_request\".\"status\" = 'open'",
+          "where": "\"cb_platform\".\"approval_request\".\"status\" = 'open'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -525,7 +525,7 @@
           "name": "approval_request_rule_fk",
           "tableFrom": "approval_request",
           "tableTo": "approval_rule",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "rule_id"
@@ -544,9 +544,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.approval_rule": {
+    "cb_platform.approval_rule": {
       "name": "approval_rule",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -689,7 +689,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"approval_rule\".\"active\"",
+          "where": "\"cb_platform\".\"approval_rule\".\"active\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -723,9 +723,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.approval_task": {
+    "cb_platform.approval_task": {
       "name": "approval_task",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -875,7 +875,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"oc_platform\".\"approval_task\".\"status\" = 'open'",
+          "where": "\"cb_platform\".\"approval_task\".\"status\" = 'open'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -891,7 +891,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"oc_platform\".\"approval_task\".\"status\" = 'open' AND \"oc_platform\".\"approval_task\".\"due_at\" IS NOT NULL",
+          "where": "\"cb_platform\".\"approval_task\".\"status\" = 'open' AND \"cb_platform\".\"approval_task\".\"due_at\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -902,7 +902,7 @@
           "name": "approval_task_request_fk",
           "tableFrom": "approval_task",
           "tableTo": "approval_request",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "request_id"
@@ -921,9 +921,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.organization_member": {
+    "cb_platform.organization_member": {
       "name": "organization_member",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -970,7 +970,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"organization_member\".\"is_owner\"",
+          "where": "\"cb_platform\".\"organization_member\".\"is_owner\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1006,9 +1006,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.role": {
+    "cb_platform.role": {
       "name": "role",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -1112,9 +1112,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.role_assignment": {
+    "cb_platform.role_assignment": {
       "name": "role_assignment",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -1196,7 +1196,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"role_assignment\".\"client_id\" IS NOT NULL AND \"oc_platform\".\"role_assignment\".\"scope_id\" IS NOT NULL",
+          "where": "\"cb_platform\".\"role_assignment\".\"client_id\" IS NOT NULL AND \"cb_platform\".\"role_assignment\".\"scope_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1224,7 +1224,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"role_assignment\".\"client_id\" IS NOT NULL AND \"oc_platform\".\"role_assignment\".\"scope_id\" IS NULL",
+          "where": "\"cb_platform\".\"role_assignment\".\"client_id\" IS NOT NULL AND \"cb_platform\".\"role_assignment\".\"scope_id\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1279,7 +1279,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"role_assignment\".\"scope_id\" IS NOT NULL",
+          "where": "\"cb_platform\".\"role_assignment\".\"scope_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1307,7 +1307,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"oc_platform\".\"role_assignment\".\"scope_id\" IS NULL",
+          "where": "\"cb_platform\".\"role_assignment\".\"scope_id\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1360,7 +1360,7 @@
           "name": "role_assignment_role_fk",
           "tableFrom": "role_assignment",
           "tableTo": "role",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "role_id"
@@ -1376,7 +1376,7 @@
           "name": "role_assignment_scope_fk",
           "tableFrom": "role_assignment",
           "tableTo": "scope",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "scope_id"
@@ -1392,7 +1392,7 @@
           "name": "role_assignment_client_fk",
           "tableFrom": "role_assignment",
           "tableTo": "api_client",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "client_id"
@@ -1411,14 +1411,14 @@
       "checkConstraints": {
         "role_assignment_one_holder": {
           "name": "role_assignment_one_holder",
-          "value": "(\"oc_platform\".\"role_assignment\".\"user_id\" IS NULL) <> (\"oc_platform\".\"role_assignment\".\"client_id\" IS NULL)"
+          "value": "(\"cb_platform\".\"role_assignment\".\"user_id\" IS NULL) <> (\"cb_platform\".\"role_assignment\".\"client_id\" IS NULL)"
         }
       },
       "isRLSEnabled": false
     },
-    "oc_platform.scope": {
+    "cb_platform.scope": {
       "name": "scope",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "id": {
           "name": "id",
@@ -1554,7 +1554,7 @@
           "name": "scope_parent_fk",
           "tableFrom": "scope",
           "tableTo": "scope",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "parent_id"
@@ -1573,9 +1573,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_platform.scope_hierarchy": {
+    "cb_platform.scope_hierarchy": {
       "name": "scope_hierarchy",
-      "schema": "oc_platform",
+      "schema": "cb_platform",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1624,7 +1624,7 @@
           "name": "scope_hierarchy_ancestor_fk",
           "tableFrom": "scope_hierarchy",
           "tableTo": "scope",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "ancestor_id"
@@ -1640,7 +1640,7 @@
           "name": "scope_hierarchy_descendant_fk",
           "tableFrom": "scope_hierarchy",
           "tableTo": "scope",
-          "schemaTo": "oc_platform",
+          "schemaTo": "cb_platform",
           "columnsFrom": [
             "organization_id",
             "descendant_id"
@@ -1670,7 +1670,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_platform": "oc_platform"
+    "cb_platform": "cb_platform"
   },
   "sequences": {},
   "roles": {},

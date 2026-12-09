@@ -1,2 +1,2 @@
-ALTER TABLE "oc_dummy"."contact" ADD COLUMN "custom_fields_private" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
-ALTER TABLE "oc_dummy"."contact" ADD COLUMN "erased_at" timestamp with time zone;
+ALTER TABLE "cb_dummy"."contact" ADD COLUMN "custom_fields_private" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "cb_dummy"."contact" ADD COLUMN "erased_at" timestamp with time zone;

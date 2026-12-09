@@ -1,4 +1,4 @@
-# counterbook
+# Counter Book
 
 **Headless business-core plugins for TypeScript**: a double-entry ledger, accounting, inventory,
 procurement, budgets and access control. You install them into your own app, the way you install
@@ -109,7 +109,7 @@ export default core; // for the counterbook CLI
 ```
 
 Already on better-auth? Use `betterAuthIdentity()` instead, and better-auth's organizations and
-members become counterbook's. See [Access control](docs/guides/access-control.md).
+members become Counter Book's. See [Access control](docs/guides/access-control.md).
 
 ### Migrate and start
 
@@ -303,7 +303,7 @@ If you write plugins, run the tenant isolation suite over your services: see the
 **Examples:** [`examples/`](examples/) holds a host app that installs every package, a country
 pack, and an industry plugin (an events agency).
 
-## Developing counterbook
+## Developing Counter Book
 
 ```bash
 corepack enable

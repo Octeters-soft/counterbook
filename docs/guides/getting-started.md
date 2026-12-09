@@ -1,6 +1,6 @@
 # Getting started
 
-The smallest counterbook app that can post a journal: one config, one organization, one
+The smallest Counter Book app that can post a journal: one config, one organization, one
 balanced entry, one trial balance. Node.js 22 or later and PostgreSQL 16 or later. In `0.x` a
 minor version may break your code, so pin the exact version in `package.json` (`"0.1.0"`, not
 `"^0.1.0"`). Install details are in [Installing](installing.md).

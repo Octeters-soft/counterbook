@@ -1,4 +1,4 @@
-# counterbook/party
+# Counter Book · party
 
 One record per real-world person or organization, with roles: customers, suppliers,
 employees-as-payees, banks, and roles other plugins register. Contacts, addresses, tax
@@ -28,7 +28,7 @@ const acme = await ctx.plugin(partyRef).create({
   changes it). Pass `code` to set your own.
 - Personal data (a person's legal name and addresses, every contact's name, email and phone,
   personal tax identifiers, all payout details) is stored through core's PII store, never in
-  `oc_party`. Reading it needs `party.readPersonal`; without it the values are `null` and
+  `cb_party`. Reading it needs `party.readPersonal`; without it the values are `null` and
   `personalDataHidden` is `true`.
 - Updates take the `version` you read (`PARTY_VERSION_CONFLICT` otherwise).
 - `erasePersonalData({ partyId, reason })` (permission `party.erase`) erases all of a party's

@@ -1,4 +1,4 @@
-# counterbook/budget
+# Counter Book · budget
 
 Budgets per account and dimension. Approved amounts, commitments and actuals live in the
 ledger's `budget` book. A general-ledger posting counts as an actual unless another plugin

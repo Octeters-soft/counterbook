@@ -1,6 +1,6 @@
-# counterbook/test-utils
+# Counter Book · test-utils
 
-Test helpers for counterbook plugin authors. Test code only: never import it from
+Test helpers for Counter Book plugin authors. Test code only: never import it from
 production code.
 
 ```ts
@@ -58,7 +58,7 @@ const report = await tenantIsolationSweep({
   cases: { ...platformIsolationCases, ...myCases },
 });
 expect(report.failures).toEqual([]);
-// Every oc_* table has organization_id, except core's own and any you list with a reason.
+// Every cb_* table has organization_id, except core's own and any you list with a reason.
 expect(await organizationColumnCheck(t.pool, coreGlobalTables)).toEqual([]);
 ```
 

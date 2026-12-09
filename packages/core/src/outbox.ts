@@ -30,7 +30,7 @@ import { deliveryFailed } from './points.js';
 import type { AsyncListenerEntry, Registry } from './registry.js';
 import { uuidv7 } from './ids.js';
 
-export const NOTIFY_CHANNEL = 'oc_core_outbox';
+export const NOTIFY_CHANNEL = 'cb_core_outbox';
 
 export const snapshotHorizon: SQL = sql`pg_snapshot_xmin(pg_current_snapshot())`;
 

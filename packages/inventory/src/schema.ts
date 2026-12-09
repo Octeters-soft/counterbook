@@ -20,14 +20,14 @@ import {
   date,
 } from 'drizzle-orm/pg-core';
 
-export const ocInventory = pgSchema('oc_inventory');
+export const cbInventory = pgSchema('cb_inventory');
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
-export const location = ocInventory.table(
+export const location = cbInventory.table(
   'location',
   {
     id: uuid('id').primaryKey(),
@@ -53,7 +53,7 @@ export const location = ocInventory.table(
 );
 
 /** Stock account overrides: item, category or location → a GL account of subtype `stock`. */
-export const stockAccountOverride = ocInventory.table(
+export const stockAccountOverride = cbInventory.table(
   'stock_account_override',
   {
     organizationId: text('organization_id').notNull(),
@@ -73,7 +73,7 @@ export const stockAccountOverride = ocInventory.table(
 );
 
 /** Adjustment and wastage reasons (data). `account` is an accounting account reference. */
-export const adjustmentReason = ocInventory.table(
+export const adjustmentReason = cbInventory.table(
   'adjustment_reason',
   {
     organizationId: text('organization_id').notNull(),
@@ -88,7 +88,7 @@ export const adjustmentReason = ocInventory.table(
 );
 
 /** The valuation method in use for an item, recorded on its first movement (insert-only). */
-export const itemValuationMethod = ocInventory.table(
+export const itemValuationMethod = cbInventory.table(
   'item_valuation_method',
   {
     id: uuid('id').primaryKey(),
@@ -119,7 +119,7 @@ export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 export const MOVEMENT_STATUSES = ['draft', 'submitted', 'posted', 'reversed', 'cancelled'] as const;
 export type MovementStatus = (typeof MOVEMENT_STATUSES)[number];
 
-export const movement = ocInventory.table(
+export const movement = cbInventory.table(
   'movement',
   {
     id: uuid('id').primaryKey(),
@@ -165,7 +165,7 @@ export const movement = ocInventory.table(
   ],
 );
 
-export const movementLine = ocInventory.table(
+export const movementLine = cbInventory.table(
   'movement_line',
   {
     movementId: uuid('movement_id')
@@ -198,7 +198,7 @@ export const movementLine = ocInventory.table(
 );
 
 /** A FIFO layer. Insert-only: remaining quantity and value are ledger balances. */
-export const fifoCostLayer = ocInventory.table(
+export const fifoCostLayer = cbInventory.table(
   'fifo_cost_layer',
   {
     id: uuid('id').primaryKey(),
@@ -234,7 +234,7 @@ export const fifoCostLayer = ocInventory.table(
  * A backdating correction of one outflow line's value: the line's effective value
  * is its posted value plus these. Insert-only.
  */
-export const backdatedCostAdjustment = ocInventory.table(
+export const backdatedCostAdjustment = cbInventory.table(
   'backdated_cost_adjustment',
   {
     id: uuid('id').primaryKey(),
@@ -263,7 +263,7 @@ export const TRANSFER_STATUSES = [
 ] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
-export const transfer = ocInventory.table(
+export const transfer = cbInventory.table(
   'transfer',
   {
     id: uuid('id').primaryKey(),
@@ -294,7 +294,7 @@ export const transfer = ocInventory.table(
   ],
 );
 
-export const transferLine = ocInventory.table(
+export const transferLine = cbInventory.table(
   'transfer_line',
   {
     transferId: uuid('transfer_id')
@@ -332,7 +332,7 @@ export const transferLine = ocInventory.table(
 
 export const RESERVATION_STATUSES = ['active', 'fulfilled', 'released'] as const;
 
-export const reservation = ocInventory.table(
+export const reservation = cbInventory.table(
   'reservation',
   {
     id: uuid('id').primaryKey(),
@@ -362,7 +362,7 @@ export const reservation = ocInventory.table(
 
 export const COUNT_STATUSES = ['draft', 'submitted', 'posted', 'cancelled'] as const;
 
-export const stockCount = ocInventory.table(
+export const stockCount = cbInventory.table(
   'stock_count',
   {
     id: uuid('id').primaryKey(),
@@ -390,7 +390,7 @@ export const stockCount = ocInventory.table(
   ],
 );
 
-export const stockCountLine = ocInventory.table(
+export const stockCountLine = cbInventory.table(
   'stock_count_line',
   {
     stockCountId: uuid('stock_count_id')
@@ -411,7 +411,7 @@ export const stockCountLine = ocInventory.table(
 );
 
 /** An opening-stock import, idempotent on its batch ref and content. */
-export const openingStockImport = ocInventory.table(
+export const openingStockImport = cbInventory.table(
   'opening_stock_import',
   {
     organizationId: text('organization_id').notNull(),

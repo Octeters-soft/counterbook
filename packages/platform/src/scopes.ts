@@ -138,9 +138,9 @@ export const scopeServices = {
       });
       if (parent) {
         await ctx.tx.execute(sql`
-          INSERT INTO oc_platform.scope_hierarchy (organization_id, ancestor_id, descendant_id, depth)
+          INSERT INTO cb_platform.scope_hierarchy (organization_id, ancestor_id, descendant_id, depth)
           SELECT organization_id, ancestor_id, ${id}::uuid, depth + 1
-            FROM oc_platform.scope_hierarchy
+            FROM cb_platform.scope_hierarchy
            WHERE descendant_id = ${parent.id}::uuid`);
       }
       await ctx.audit({
@@ -230,9 +230,9 @@ export const scopeServices = {
         );
       if (parent) {
         await ctx.tx.execute(sql`
-          INSERT INTO oc_platform.scope_hierarchy (organization_id, ancestor_id, descendant_id, depth)
+          INSERT INTO cb_platform.scope_hierarchy (organization_id, ancestor_id, descendant_id, depth)
           SELECT up.organization_id, up.ancestor_id, down.descendant_id, up.depth + down.depth + 1
-            FROM oc_platform.scope_hierarchy up, oc_platform.scope_hierarchy down
+            FROM cb_platform.scope_hierarchy up, cb_platform.scope_hierarchy down
            WHERE up.descendant_id = ${parent.id}::uuid
              AND down.ancestor_id = ${row.id}::uuid`);
       }

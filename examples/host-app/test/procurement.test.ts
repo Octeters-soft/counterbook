@@ -374,7 +374,7 @@ describe('procurement end to end', () => {
       available: '67000',
     });
     const events = await t.db.execute(
-      sql`SELECT type FROM oc_core.event_log
+      sql`SELECT type FROM cb_core.event_log
           WHERE organization_id = ${organizationId} AND type LIKE 'procurement.%'`,
     );
     expect(new Set(events.rows.map((r) => (r as { type: string }).type))).toEqual(

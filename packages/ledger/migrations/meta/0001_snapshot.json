@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_ledger.book_chain_head": {
+    "cb_ledger.book_chain_head": {
       "name": "book_chain_head",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -49,9 +49,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.daily_balance": {
+    "cb_ledger.daily_balance": {
       "name": "daily_balance",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -124,9 +124,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.daily_balance_by_dimension": {
+    "cb_ledger.daily_balance_by_dimension": {
       "name": "daily_balance_by_dimension",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -199,9 +199,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.daily_balance_progress": {
+    "cb_ledger.daily_balance_progress": {
       "name": "daily_balance_progress",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -260,9 +260,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.hold": {
+    "cb_ledger.hold": {
       "name": "hold",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "id": {
           "name": "id",
@@ -397,9 +397,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.hold_history": {
+    "cb_ledger.hold_history": {
       "name": "hold_history",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "id": {
           "name": "id",
@@ -470,7 +470,7 @@
             "hold_id"
           ],
           "tableTo": "hold",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -484,9 +484,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.hold_line": {
+    "cb_ledger.hold_line": {
       "name": "hold_line",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "sequence_no": {
           "name": "sequence_no",
@@ -679,7 +679,7 @@
             "hold_id"
           ],
           "tableTo": "hold",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -693,9 +693,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.ledger_account": {
+    "cb_ledger.ledger_account": {
       "name": "ledger_account",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -753,9 +753,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.ledger_transaction": {
+    "cb_ledger.ledger_transaction": {
       "name": "ledger_transaction",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "id": {
           "name": "id",
@@ -958,9 +958,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.monitor": {
+    "cb_ledger.monitor": {
       "name": "monitor",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "id": {
           "name": "id",
@@ -1067,9 +1067,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.monitor_state": {
+    "cb_ledger.monitor_state": {
       "name": "monitor_state",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1105,7 +1105,7 @@
             "monitor_id"
           ],
           "tableTo": "monitor",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -1127,9 +1127,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.posting": {
+    "cb_ledger.posting": {
       "name": "posting",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "sequence_no": {
           "name": "sequence_no",
@@ -1313,7 +1313,7 @@
             "transaction_id"
           ],
           "tableTo": "ledger_transaction",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -1327,9 +1327,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.reference_registry": {
+    "cb_ledger.reference_registry": {
       "name": "reference_registry",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -1392,9 +1392,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_ledger.transaction_metadata_history": {
+    "cb_ledger.transaction_metadata_history": {
       "name": "transaction_metadata_history",
-      "schema": "oc_ledger",
+      "schema": "cb_ledger",
       "columns": {
         "id": {
           "name": "id",
@@ -1465,7 +1465,7 @@
             "transaction_id"
           ],
           "tableTo": "ledger_transaction",
-          "schemaTo": "oc_ledger",
+          "schemaTo": "cb_ledger",
           "columnsTo": [
             "id"
           ],
@@ -1482,7 +1482,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_ledger": "oc_ledger"
+    "cb_ledger": "cb_ledger"
   },
   "views": {},
   "sequences": {},

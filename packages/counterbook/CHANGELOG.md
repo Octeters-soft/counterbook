@@ -1,4 +1,4 @@
-# counterbook
+# Counter Book
 
 ## 0.1.0
 

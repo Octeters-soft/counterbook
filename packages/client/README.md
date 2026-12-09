@@ -1,6 +1,6 @@
-# counterbook/client
+# Counter Book · client
 
-A typed client for counterbook's HTTP endpoints. It has no runtime dependencies and no Node
+A typed client for Counter Book's HTTP endpoints. It has no runtime dependencies and no Node
 built-ins, so it runs in browsers, Node 22+, Deno, Bun and React Native. Guide:
 [The typed client](../../docs/guides/client.md).
 

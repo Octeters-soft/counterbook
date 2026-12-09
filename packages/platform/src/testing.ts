@@ -17,7 +17,7 @@ export const platformIsolationCases = {
       type: 'branch',
       code: 'Z',
       name: 'Z',
-      parentId: a.id('oc_platform.scope'),
+      parentId: a.id('cb_platform.scope'),
     }),
   },
 } as const;

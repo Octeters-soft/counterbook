@@ -5,5 +5,5 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/schema.ts',
   out: './migrations',
-  schemaFilter: ['oc_item'],
+  schemaFilter: ['cb_item'],
 });

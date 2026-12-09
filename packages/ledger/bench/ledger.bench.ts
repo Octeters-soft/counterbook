@@ -161,19 +161,19 @@ describe('ledger benchmarks', () => {
     const transactions = 500_000;
     const seedStart = Date.now();
     await t.db.execute(sql`
-      INSERT INTO oc_ledger.ledger_transaction
+      INSERT INTO cb_ledger.ledger_transaction
              (id, organization_id, book, reference, effective_date, actor, call_id)
       SELECT gen_random_uuid(), ${org}, 'gl', 'seed-' || g,
              DATE '2025-01-01' + (g % 365), '{"type":"system","reason":"bench"}', gen_random_uuid()
         FROM generate_series(1, ${transactions}) AS g`);
     await t.db.execute(sql`
-      INSERT INTO oc_ledger.posting
+      INSERT INTO cb_ledger.posting
              (transaction_id, organization_id, book, account, asset, amount, effective_date, dimensions)
       SELECT t.id, t.organization_id, 'gl', x.account, 'USD/2', x.amount, t.effective_date,
              jsonb_build_object('project', 'p' || (n % 20))
         FROM (SELECT id, organization_id, effective_date,
                      row_number() OVER () AS n
-                FROM oc_ledger.ledger_transaction WHERE organization_id = ${org}) t
+                FROM cb_ledger.ledger_transaction WHERE organization_id = ${org}) t
        CROSS JOIN LATERAL (VALUES
          ('expense:a' || (t.n % 1000), (t.n % 997) + 1),
          ('bank:b' || (t.n % 10), -((t.n % 997) + 1))
@@ -198,10 +198,10 @@ describe('ledger benchmarks', () => {
     expect(grouped.rows.map((b) => b.account)).toEqual(['bank', 'expense']);
 
     await t.db.execute(sql`
-      INSERT INTO oc_ledger.posting
+      INSERT INTO cb_ledger.posting
              (transaction_id, organization_id, book, account, asset, amount, effective_date)
       SELECT t.id, t.organization_id, 'gl', x.account, 'USD/2', x.amount, t.effective_date
-        FROM (SELECT id, organization_id, effective_date FROM oc_ledger.ledger_transaction
+        FROM (SELECT id, organization_id, effective_date FROM cb_ledger.ledger_transaction
                WHERE organization_id = ${org} LIMIT 5000) t
        CROSS JOIN LATERAL (VALUES ('expense:a1', 1), ('bank:b1', -1)) AS x(account, amount)`);
     const lagging = await timed();

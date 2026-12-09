@@ -9,10 +9,10 @@ interface WorldA {
   id(table: string): string;
 }
 
-const account = (a: WorldA) => ({ id: a.id('oc_accounting.account') });
+const account = (a: WorldA) => ({ id: a.id('cb_accounting.account') });
 
 const invoice = (a: WorldA) => ({
-  partyId: a.id('oc_party.party'),
+  partyId: a.id('cb_party.party'),
   documentDate: '2026-02-10',
   currency: 'USD',
   lines: [{ account: account(a), amount: '100' }],
@@ -36,22 +36,22 @@ export const accountingIsolationCases = {
     input: (a: WorldA) => ({
       ...invoice(a),
       side: 'sales',
-      originalDocumentId: a.id('oc_accounting.invoice'),
+      originalDocumentId: a.id('cb_accounting.invoice'),
     }),
   },
   'accounting.createDebitNote': {
     input: (a: WorldA) => ({
       ...invoice(a),
       side: 'purchase',
-      originalDocumentId: a.id('oc_accounting.invoice'),
+      originalDocumentId: a.id('cb_accounting.invoice'),
     }),
   },
   'accounting.setAdvancePaymentSchedule': {
-    input: (a: WorldA) => ({ paymentId: a.id('oc_accounting.payment'), percentOfDocument: '10' }),
+    input: (a: WorldA) => ({ paymentId: a.id('cb_accounting.payment'), percentOfDocument: '10' }),
   },
   'accounting.setRetentionSchedule': {
     input: (a: WorldA) => ({
-      documentId: a.id('oc_accounting.invoice'),
+      documentId: a.id('cb_accounting.invoice'),
       lines: [{ dueDate: '2026-06-30', percent: '5' }],
     }),
   },

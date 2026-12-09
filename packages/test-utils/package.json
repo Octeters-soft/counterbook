@@ -2,7 +2,7 @@
   "name": "@counterbook/test-utils",
   "version": "0.1.0",
   "private": true,
-  "description": "Test helpers for counterbook plugin authors: a PostgreSQL test database per file, test actors and an allow-all authorizer.",
+  "description": "Test helpers for Counter Book plugin authors: a PostgreSQL test database per file, test actors and an allow-all authorizer.",
   "license": "MIT",
   "repository": {
     "type": "git",

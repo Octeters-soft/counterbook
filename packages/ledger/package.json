@@ -2,7 +2,7 @@
   "name": "@counterbook/ledger",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook ledger: books, balanced transactions, holds, posting guards, balances and monitors.",
+  "description": "Counter Book ledger: books, balanced transactions, holds, posting guards, balances and monitors.",
   "license": "MIT",
   "repository": {
     "type": "git",

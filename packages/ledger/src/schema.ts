@@ -26,9 +26,9 @@ const xid8 = customType<{ data: string; driverData: string }>({
 
 const currentXact = sql`pg_current_xact_id()`;
 
-export const ocLedger = pgSchema('oc_ledger');
+export const cbLedger = pgSchema('cb_ledger');
 
-export const ledgerAccount = ocLedger.table(
+export const ledgerAccount = cbLedger.table(
   'ledger_account',
   {
     organizationId: text('organization_id').notNull(),
@@ -41,7 +41,7 @@ export const ledgerAccount = ocLedger.table(
   (t) => [primaryKey({ columns: [t.organizationId, t.book, t.accountPath] })],
 );
 
-export const referenceRegistry = ocLedger.table(
+export const referenceRegistry = cbLedger.table(
   'reference_registry',
   {
     organizationId: text('organization_id').notNull(),
@@ -55,7 +55,7 @@ export const referenceRegistry = ocLedger.table(
   (t) => [primaryKey({ columns: [t.organizationId, t.book, t.reference] })],
 );
 
-export const ledgerTransaction = ocLedger.table(
+export const ledgerTransaction = cbLedger.table(
   'ledger_transaction',
   {
     id: uuid('id').primaryKey(),
@@ -81,7 +81,7 @@ export const ledgerTransaction = ocLedger.table(
   ],
 );
 
-export const posting = ocLedger.table(
+export const posting = cbLedger.table(
   'posting',
   {
     sequenceNo: bigserial('sequence_no', { mode: 'bigint' }).primaryKey(),
@@ -113,7 +113,7 @@ export const posting = ocLedger.table(
   ],
 );
 
-export const hold = ocLedger.table(
+export const hold = cbLedger.table(
   'hold',
   {
     id: uuid('id').primaryKey(),
@@ -136,7 +136,7 @@ export const hold = ocLedger.table(
   ],
 );
 
-export const holdLine = ocLedger.table(
+export const holdLine = cbLedger.table(
   'hold_line',
   {
     sequenceNo: bigserial('sequence_no', { mode: 'bigint' }).primaryKey(),
@@ -170,7 +170,7 @@ export const holdLine = ocLedger.table(
   ],
 );
 
-export const holdHistory = ocLedger.table(
+export const holdHistory = cbLedger.table(
   'hold_history',
   {
     id: uuid('id').primaryKey(),
@@ -186,7 +186,7 @@ export const holdHistory = ocLedger.table(
   (t) => [index('hold_history_hold_idx').on(t.holdId)],
 );
 
-export const transactionMetadataHistory = ocLedger.table(
+export const transactionMetadataHistory = cbLedger.table(
   'transaction_metadata_history',
   {
     id: uuid('id').primaryKey(),
@@ -201,7 +201,7 @@ export const transactionMetadataHistory = ocLedger.table(
   (t) => [index('transaction_metadata_history_transaction_idx').on(t.transactionId, t.createdAt)],
 );
 
-export const dailyBalance = ocLedger.table(
+export const dailyBalance = cbLedger.table(
   'daily_balance',
   {
     organizationId: text('organization_id').notNull(),
@@ -225,7 +225,7 @@ export const dailyBalance = ocLedger.table(
   ],
 );
 
-export const dailyBalanceByDimension = ocLedger.table(
+export const dailyBalanceByDimension = cbLedger.table(
   'daily_balance_by_dimension',
   {
     organizationId: text('organization_id').notNull(),
@@ -253,7 +253,7 @@ export const dailyBalanceByDimension = ocLedger.table(
   ],
 );
 
-export const dailyBalanceProgress = ocLedger.table('daily_balance_progress', {
+export const dailyBalanceProgress = cbLedger.table('daily_balance_progress', {
   organizationId: text('organization_id').primaryKey(),
   postingDbTransactionId: xid8('posting_db_transaction_id')
     .notNull()
@@ -272,7 +272,7 @@ export const dailyBalanceProgress = ocLedger.table('daily_balance_progress', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const monitor = ocLedger.table(
+export const monitor = cbLedger.table(
   'monitor',
   {
     id: uuid('id').primaryKey(),
@@ -290,7 +290,7 @@ export const monitor = ocLedger.table(
   (t) => [index('monitor_org_idx').on(t.organizationId, t.book, t.asset)],
 );
 
-export const monitorState = ocLedger.table(
+export const monitorState = cbLedger.table(
   'monitor_state',
   {
     organizationId: text('organization_id').notNull(),
@@ -303,7 +303,7 @@ export const monitorState = ocLedger.table(
   (t) => [primaryKey({ columns: [t.monitorId, t.account] })],
 );
 
-export const bookChainHead = ocLedger.table(
+export const bookChainHead = cbLedger.table(
   'book_chain_head',
   {
     organizationId: text('organization_id').notNull(),

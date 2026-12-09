@@ -117,7 +117,7 @@ function quote(schema: string, table: string): string {
   return `"${schema.replaceAll('"', '""')}"."${table.replaceAll('"', '""')}"`;
 }
 
-/** Every table of every `oc_*` schema that has `organization_id`, with its id-like columns. */
+/** Every table of every `cb_*` schema that has `organization_id`, with its id-like columns. */
 async function orgTables(pool: pg.Pool): Promise<OrgTable[]> {
   const { rows } = await pool.query<{ schema: string; table: string; columns: string[] }>(`
     SELECT c.table_schema AS schema, c.table_name AS table,
@@ -266,7 +266,7 @@ function namesTable(name: string, table: string): boolean {
 
 /** Picks A's id for a field: table `<name>`, then column `<name>_id`, then any A id. */
 function picker(world: IndexedWorld, service: ServiceInfo, anyIds: readonly string[]) {
-  const schemaOf = `oc_${service.pluginId.replaceAll('-', '_')}`;
+  const schemaOf = `cb_${service.pluginId.replaceAll('-', '_')}`;
   // Tables of the service's own plugin whose name the base names, when exactly one does.
   const looseTable = (base: string): string | undefined => {
     const found = [...world.tableIds.keys()].filter(
@@ -574,11 +574,11 @@ async function makeClient(
 
 /** Core's own tables that hold no organization's data, with the reason for each. */
 export const coreGlobalTables: Readonly<Record<string, string>> = {
-  'oc_core.migration': 'the applied migrations of every plugin, one set for the database',
+  'cb_core.migration': 'the applied migrations of every plugin, one set for the database',
 };
 
 /**
- * Tables of `oc_*` schemas without `organization_id` that are not on the `global` list.
+ * Tables of `cb_*` schemas without `organization_id` that are not on the `global` list.
  * Each global table needs a reason; start from `coreGlobalTables`.
  */
 export async function organizationColumnCheck(

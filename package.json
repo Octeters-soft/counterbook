@@ -1,7 +1,7 @@
 {
   "name": "counterbook-monorepo",
   "private": true,
-  "description": "Headless business core for TypeScript: ledger, accounting, inventory, procurement and more.",
+  "description": "Counter Book is a headless business core for TypeScript: ledger, accounting, inventory, procurement and more.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.28.0",

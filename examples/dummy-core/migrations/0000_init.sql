@@ -1,6 +1,6 @@
-CREATE SCHEMA "oc_dummy";
+CREATE SCHEMA "cb_dummy";
 --> statement-breakpoint
-CREATE TABLE "oc_dummy"."contact" (
+CREATE TABLE "cb_dummy"."contact" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"name" text NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE "oc_dummy"."contact" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX "contact_organization_idx" ON "oc_dummy"."contact" USING btree ("organization_id");
+CREATE INDEX "contact_organization_idx" ON "cb_dummy"."contact" USING btree ("organization_id");

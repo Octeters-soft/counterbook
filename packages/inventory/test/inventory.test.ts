@@ -685,12 +685,12 @@ describe('inventory: returns, reversals and approvals', () => {
     // A posted movement is a fact: the database refuses an edit.
     await expect(
       t.db.execute(
-        sql`UPDATE oc_inventory.movement SET description = 'edited' WHERE id = ${out.id}`,
+        sql`UPDATE cb_inventory.movement SET description = 'edited' WHERE id = ${out.id}`,
       ),
     ).rejects.toMatchObject({ cause: { code: '55000' } });
     await expect(
       t.db.execute(
-        sql`UPDATE oc_inventory.movement_line SET quantity = 1 WHERE movement_id = ${out.id}`,
+        sql`UPDATE cb_inventory.movement_line SET quantity = 1 WHERE movement_id = ${out.id}`,
       ),
     ).rejects.toMatchObject({ cause: { code: '55000' } });
     // And the item is now referenced.
@@ -1061,7 +1061,7 @@ describe('inventory: counts', () => {
 describe('inventory: backdating', () => {
   async function corrections(movementId: string): Promise<bigint[]> {
     const rows = await t.db.execute<{ delta: string }>(
-      sql`SELECT value_change AS delta FROM oc_inventory.backdated_cost_adjustment WHERE movement_id = ${movementId} ORDER BY created_at`,
+      sql`SELECT value_change AS delta FROM cb_inventory.backdated_cost_adjustment WHERE movement_id = ${movementId} ORDER BY created_at`,
     );
     return rows.rows.map((r) => BigInt(r.delta));
   }

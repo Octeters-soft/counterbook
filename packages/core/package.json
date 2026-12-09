@@ -2,7 +2,7 @@
   "name": "@counterbook/core",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook core: createCore(), plugin contract, call pipeline, transactions, events and migrations.",
+  "description": "Counter Book core: createCore(), plugin contract, call pipeline, transactions, events and migrations.",
   "license": "MIT",
   "repository": {
     "type": "git",

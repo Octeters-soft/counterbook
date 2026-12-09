@@ -39,7 +39,7 @@ export interface SimpleIdentityOptions {
 
 /**
  * The simple pathway: the host says who the user is, and platform keeps the
- * organization's members in `oc_platform.organization_member`.
+ * organization's members in `cb_platform.organization_member`.
  */
 export function simpleIdentity(options: SimpleIdentityOptions): IdentityProvider {
   return {

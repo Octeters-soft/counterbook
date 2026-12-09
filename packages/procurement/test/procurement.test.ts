@@ -363,7 +363,7 @@ async function bill(
 
 async function eventCount(organizationId: string, type: string): Promise<number> {
   const rows = await t.db.execute(
-    sql`SELECT count(*)::int AS n FROM oc_core.event_log
+    sql`SELECT count(*)::int AS n FROM cb_core.event_log
         WHERE organization_id = ${organizationId} AND type = ${type}`,
   );
   return (rows.rows[0] as { n: number } | undefined)?.n ?? 0;

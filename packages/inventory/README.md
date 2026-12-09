@@ -1,4 +1,4 @@
-# counterbook/inventory
+# Counter Book · inventory
 
 Locations, stock movements and their valuation. Quantity and value live in the ledger's `stock`
 book. The GL stock accounts are its control accounts: every movement posts the same value to

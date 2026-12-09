@@ -94,7 +94,7 @@ describe('budget monitor', () => {
     expect(posted.status, JSON.stringify(posted.body)).toBe(200);
     await t.core.events.drain({ waitForHorizonMs: 10_000 });
     const rows = await t.db.execute(
-      sql`SELECT count(*)::int AS n FROM oc_core.event_log
+      sql`SELECT count(*)::int AS n FROM cb_core.event_log
           WHERE organization_id = ${organizationId} AND type = 'budget.threshold.crossed'`,
     );
     expect((rows.rows[0] as { n: number }).n).toBe(1);

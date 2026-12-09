@@ -1,6 +1,6 @@
 # Installing
 
-counterbook is one package on npm. It brings every part at one matching version, plus the
+Counter Book is one package on npm. It brings every part at one matching version, plus the
 `counterbook` CLI.
 
 ## 1. Install

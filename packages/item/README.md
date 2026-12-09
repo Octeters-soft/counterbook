@@ -1,4 +1,4 @@
-# counterbook/item
+# Counter Book · item
 
 Items, categories, units of measure, conversions and price history. Inventory and procurement
 consume this package. Item does not post stock or money. Guide: [Items](../../docs/guides/item.md).

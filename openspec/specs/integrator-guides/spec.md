@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The four guides an integrator follows from installing counterbook to a posted journal behind their own login: how the core is created, how the HTTP handler is mounted, how the first organization is seeded, and which plugins to register.
+The four guides an integrator follows from installing Counter Book to a posted journal behind their own login: how the core is created, how the HTTP handler is mounted, how the first organization is seeded, and which plugins to register.
 
 ## Requirements
 

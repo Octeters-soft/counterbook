@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_party.address": {
+    "cb_party.address": {
       "name": "address",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "id": {
           "name": "id",
@@ -96,7 +96,7 @@
           "name": "address_party_id_party_id_fk",
           "tableFrom": "address",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -113,9 +113,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_party.contact": {
+    "cb_party.contact": {
       "name": "contact",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "id": {
           "name": "id",
@@ -194,7 +194,7 @@
           "name": "contact_party_id_party_id_fk",
           "tableFrom": "contact",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -211,9 +211,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_party.party": {
+    "cb_party.party": {
       "name": "party",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "id": {
           "name": "id",
@@ -230,7 +230,7 @@
         "kind": {
           "name": "kind",
           "type": "party_kind",
-          "typeSchema": "oc_party",
+          "typeSchema": "cb_party",
           "primaryKey": false,
           "notNull": true
         },
@@ -261,7 +261,7 @@
         "status": {
           "name": "status",
           "type": "party_status",
-          "typeSchema": "oc_party",
+          "typeSchema": "cb_party",
           "primaryKey": false,
           "notNull": true,
           "default": "'active'"
@@ -366,9 +366,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_party.party_role": {
+    "cb_party.party_role": {
       "name": "party_role",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "party_id": {
           "name": "party_id",
@@ -445,7 +445,7 @@
           "name": "party_role_party_id_party_id_fk",
           "tableFrom": "party_role",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -470,9 +470,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_party.payout_method": {
+    "cb_party.payout_method": {
       "name": "payout_method",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "id": {
           "name": "id",
@@ -545,7 +545,7 @@
           "name": "payout_method_party_id_party_id_fk",
           "tableFrom": "payout_method",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -562,9 +562,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_party.tax_identifier": {
+    "cb_party.tax_identifier": {
       "name": "tax_identifier",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "columns": {
         "id": {
           "name": "id",
@@ -691,7 +691,7 @@
           "name": "tax_identifier_party_id_party_id_fk",
           "tableFrom": "tax_identifier",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -710,17 +710,17 @@
     }
   },
   "enums": {
-    "oc_party.party_kind": {
+    "cb_party.party_kind": {
       "name": "party_kind",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "values": [
         "person",
         "organization"
       ]
     },
-    "oc_party.party_status": {
+    "cb_party.party_status": {
       "name": "party_status",
-      "schema": "oc_party",
+      "schema": "cb_party",
       "values": [
         "active",
         "inactive",
@@ -729,7 +729,7 @@
     }
   },
   "schemas": {
-    "oc_party": "oc_party"
+    "cb_party": "cb_party"
   },
   "sequences": {},
   "roles": {},

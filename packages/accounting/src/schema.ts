@@ -28,7 +28,7 @@ const xid8 = customType<{ data: string; driverData: string }>({
   },
 });
 
-export const ocAccounting = pgSchema('oc_accounting');
+export const cbAccounting = pgSchema('cb_accounting');
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -54,7 +54,7 @@ export const PAYMENT_KINDS = ['receipt', 'payment'] as const;
 export const PAYMENT_METHODS = ['cash', 'transfer', 'cheque', 'other'] as const;
 export const PAYMENT_PURPOSES = ['settlement', 'advance'] as const;
 
-export const settings = ocAccounting.table('settings', {
+export const settings = cbAccounting.table('settings', {
   organizationId: text('organization_id').primaryKey(),
   functionalCurrency: text('functional_currency').notNull(),
   currencyPrecision: integer('currency_precision').notNull(),
@@ -70,7 +70,7 @@ export const settings = ocAccounting.table('settings', {
   ...timestamps,
 });
 
-export const fiscalYear = ocAccounting.table(
+export const fiscalYear = cbAccounting.table(
   'fiscal_year',
   {
     id: uuid('id').primaryKey(),
@@ -89,7 +89,7 @@ export const fiscalYear = ocAccounting.table(
   ],
 );
 
-export const fiscalPeriod = ocAccounting.table(
+export const fiscalPeriod = cbAccounting.table(
   'fiscal_period',
   {
     id: uuid('id').primaryKey(),
@@ -109,7 +109,7 @@ export const fiscalPeriod = ocAccounting.table(
   ],
 );
 
-export const fiscalPeriodStatusHistory = ocAccounting.table(
+export const fiscalPeriodStatusHistory = cbAccounting.table(
   'fiscal_period_status_history',
   {
     id: uuid('id').primaryKey(),
@@ -126,7 +126,7 @@ export const fiscalPeriodStatusHistory = ocAccounting.table(
   (t) => [index('fiscal_period_status_history_period_idx').on(t.periodId)],
 );
 
-export const account = ocAccounting.table(
+export const account = cbAccounting.table(
   'account',
   {
     id: uuid('id').primaryKey(),
@@ -157,7 +157,7 @@ export const account = ocAccounting.table(
   ],
 );
 
-export const defaultAccount = ocAccounting.table(
+export const defaultAccount = cbAccounting.table(
   'default_account',
   {
     id: uuid('id').primaryKey(),
@@ -172,7 +172,7 @@ export const defaultAccount = ocAccounting.table(
   (t) => [uniqueIndex('default_account_key_idx').on(t.organizationId, t.purpose, t.dimensions)],
 );
 
-export const partyDefaultAccount = ocAccounting.table(
+export const partyDefaultAccount = cbAccounting.table(
   'party_default_account',
   {
     organizationId: text('organization_id').notNull(),
@@ -188,7 +188,7 @@ export const partyDefaultAccount = ocAccounting.table(
   (t) => [primaryKey({ name: 'party_default_account_pk', columns: [t.partyId, t.role] })],
 );
 
-export const accountDimensionRequirement = ocAccounting.table(
+export const accountDimensionRequirement = cbAccounting.table(
   'account_dimension_requirement',
   {
     organizationId: text('organization_id').notNull(),
@@ -208,7 +208,7 @@ export const accountDimensionRequirement = ocAccounting.table(
   ],
 );
 
-export const dimensionType = ocAccounting.table(
+export const dimensionType = cbAccounting.table(
   'dimension_type',
   {
     organizationId: text('organization_id').notNull(),
@@ -220,7 +220,7 @@ export const dimensionType = ocAccounting.table(
   (t) => [primaryKey({ name: 'dimension_type_pk', columns: [t.organizationId, t.key] })],
 );
 
-export const dimensionValue = ocAccounting.table(
+export const dimensionValue = cbAccounting.table(
   'dimension_value',
   {
     organizationId: text('organization_id').notNull(),
@@ -236,7 +236,7 @@ export const dimensionValue = ocAccounting.table(
   ],
 );
 
-export const journal = ocAccounting.table(
+export const journal = cbAccounting.table(
   'journal',
   {
     id: uuid('id').primaryKey(),
@@ -266,7 +266,7 @@ export const journal = ocAccounting.table(
   ],
 );
 
-export const journalLine = ocAccounting.table(
+export const journalLine = cbAccounting.table(
   'journal_line',
   {
     journalId: uuid('journal_id')
@@ -295,7 +295,7 @@ export const journalLine = ocAccounting.table(
   ],
 );
 
-export const postedEntry = ocAccounting.table(
+export const postedEntry = cbAccounting.table(
   'posted_entry',
   {
     id: uuid('id').primaryKey(),
@@ -322,7 +322,7 @@ export const postedEntry = ocAccounting.table(
   ],
 );
 
-export const postedEntryLedgerLink = ocAccounting.table(
+export const postedEntryLedgerLink = cbAccounting.table(
   'posted_entry_ledger_link',
   {
     transactionId: uuid('transaction_id')
@@ -359,7 +359,7 @@ export interface RetentionTerms {
   readonly base: 'net' | 'gross';
 }
 
-export const invoice = ocAccounting.table(
+export const invoice = cbAccounting.table(
   'invoice',
   {
     id: uuid('id').primaryKey(),
@@ -403,7 +403,7 @@ export const invoice = ocAccounting.table(
   ],
 );
 
-export const invoiceLine = ocAccounting.table(
+export const invoiceLine = cbAccounting.table(
   'invoice_line',
   {
     documentId: uuid('document_id')
@@ -446,7 +446,7 @@ const taxColumns = {
     .references(() => account.id),
 };
 
-export const invoiceTaxLine = ocAccounting.table(
+export const invoiceTaxLine = cbAccounting.table(
   'invoice_tax_line',
   {
     documentId: uuid('document_id')
@@ -464,7 +464,7 @@ export const invoiceTaxLine = ocAccounting.table(
   ],
 );
 
-export const invoiceWithholdingLine = ocAccounting.table(
+export const invoiceWithholdingLine = cbAccounting.table(
   'invoice_withholding_line',
   {
     documentId: uuid('document_id')
@@ -479,7 +479,7 @@ export const invoiceWithholdingLine = ocAccounting.table(
   ],
 );
 
-export const payment = ocAccounting.table(
+export const payment = cbAccounting.table(
   'payment',
   {
     id: uuid('id').primaryKey(),
@@ -520,7 +520,7 @@ export const payment = ocAccounting.table(
   ],
 );
 
-export const paymentAllocation = ocAccounting.table(
+export const paymentAllocation = cbAccounting.table(
   'payment_allocation',
   {
     paymentId: uuid('payment_id')
@@ -543,7 +543,7 @@ export const paymentAllocation = ocAccounting.table(
   ],
 );
 
-export const paymentWithholdingLine = ocAccounting.table(
+export const paymentWithholdingLine = cbAccounting.table(
   'payment_withholding_line',
   {
     paymentId: uuid('payment_id')
@@ -558,7 +558,7 @@ export const paymentWithholdingLine = ocAccounting.table(
   ],
 );
 
-export const advanceRecoveryLine = ocAccounting.table(
+export const advanceRecoveryLine = cbAccounting.table(
   'advance_recovery_line',
   {
     documentId: uuid('document_id')
@@ -577,7 +577,7 @@ export const advanceRecoveryLine = ocAccounting.table(
   ],
 );
 
-export const settlement = ocAccounting.table(
+export const settlement = cbAccounting.table(
   'settlement',
   {
     id: uuid('id').primaryKey(),
@@ -626,7 +626,7 @@ export const CHEQUE_STATUSES = [
 export const STATEMENT_LINE_STATUSES = ['unmatched', 'matched', 'ignored'] as const;
 export const RECONCILIATION_STATUSES = ['draft', 'finalized'] as const;
 
-export const bankAccount = ocAccounting.table(
+export const bankAccount = cbAccounting.table(
   'bank_account',
   {
     id: uuid('id').primaryKey(),
@@ -651,7 +651,7 @@ export const bankAccount = ocAccounting.table(
   ],
 );
 
-export const cheque = ocAccounting.table(
+export const cheque = cbAccounting.table(
   'cheque',
   {
     id: uuid('id').primaryKey(),
@@ -679,7 +679,7 @@ export const cheque = ocAccounting.table(
   ],
 );
 
-export const chequeHistory = ocAccounting.table('cheque_history', {
+export const chequeHistory = cbAccounting.table('cheque_history', {
   id: uuid('id').primaryKey(),
   organizationId: text('organization_id').notNull(),
   chequeId: uuid('cheque_id')
@@ -692,7 +692,7 @@ export const chequeHistory = ocAccounting.table('cheque_history', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const bankStatement = ocAccounting.table(
+export const bankStatement = cbAccounting.table(
   'bank_statement',
   {
     id: uuid('id').primaryKey(),
@@ -710,7 +710,7 @@ export const bankStatement = ocAccounting.table(
   ],
 );
 
-export const bankStatementLine = ocAccounting.table(
+export const bankStatementLine = cbAccounting.table(
   'bank_statement_line',
   {
     id: uuid('id').primaryKey(),
@@ -740,7 +740,7 @@ export const bankStatementLine = ocAccounting.table(
   ],
 );
 
-export const bankReconciliationMatch = ocAccounting.table(
+export const bankReconciliationMatch = cbAccounting.table(
   'bank_reconciliation_match',
   {
     id: uuid('id').primaryKey(),
@@ -761,7 +761,7 @@ export const bankReconciliationMatch = ocAccounting.table(
   ],
 );
 
-export const bankReconciliation = ocAccounting.table('bank_reconciliation', {
+export const bankReconciliation = cbAccounting.table('bank_reconciliation', {
   id: uuid('id').primaryKey(),
   organizationId: text('organization_id').notNull(),
   bankAccountId: uuid('bank_account_id')
@@ -794,7 +794,7 @@ export const GUARANTEE_HISTORY_KINDS = [
 ] as const;
 export const ADVANCE_PAYMENT_SCHEDULE_MODES = ['percent', 'fixed', 'schedule'] as const;
 
-export const pettyCashFund = ocAccounting.table(
+export const pettyCashFund = cbAccounting.table(
   'petty_cash_fund',
   {
     id: uuid('id').primaryKey(),
@@ -820,7 +820,7 @@ export const pettyCashFund = ocAccounting.table(
   ],
 );
 
-export const guarantee = ocAccounting.table(
+export const guarantee = cbAccounting.table(
   'guarantee',
   {
     id: uuid('id').primaryKey(),
@@ -859,7 +859,7 @@ export const guarantee = ocAccounting.table(
   ],
 );
 
-export const guaranteeHistory = ocAccounting.table('guarantee_history', {
+export const guaranteeHistory = cbAccounting.table('guarantee_history', {
   id: uuid('id').primaryKey(),
   organizationId: text('organization_id').notNull(),
   guaranteeId: uuid('guarantee_id')
@@ -873,7 +873,7 @@ export const guaranteeHistory = ocAccounting.table('guarantee_history', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const guaranteeAlert = ocAccounting.table(
+export const guaranteeAlert = cbAccounting.table(
   'guarantee_alert',
   {
     id: uuid('id').primaryKey(),
@@ -888,7 +888,7 @@ export const guaranteeAlert = ocAccounting.table(
   (t) => [uniqueIndex('guarantee_alert_idx').on(t.guaranteeId, t.threshold)],
 );
 
-export const retentionReleaseSchedule = ocAccounting.table(
+export const retentionReleaseSchedule = cbAccounting.table(
   'retention_release_schedule',
   {
     id: uuid('id').primaryKey(),
@@ -906,7 +906,7 @@ export const retentionReleaseSchedule = ocAccounting.table(
   (t) => [uniqueIndex('retention_release_schedule_idx').on(t.documentId, t.lineNo)],
 );
 
-export const advancePaymentSchedule = ocAccounting.table(
+export const advancePaymentSchedule = cbAccounting.table(
   'advance_payment_schedule',
   {
     id: uuid('id').primaryKey(),
@@ -922,7 +922,7 @@ export const advancePaymentSchedule = ocAccounting.table(
   (t) => [uniqueIndex('advance_payment_schedule_payment_idx').on(t.organizationId, t.paymentId)],
 );
 
-export const advancePaymentScheduleLine = ocAccounting.table(
+export const advancePaymentScheduleLine = cbAccounting.table(
   'advance_payment_schedule_line',
   {
     scheduleId: uuid('schedule_id')
@@ -939,7 +939,7 @@ export const advancePaymentScheduleLine = ocAccounting.table(
   ],
 );
 
-export const yearEndClose = ocAccounting.table(
+export const yearEndClose = cbAccounting.table(
   'year_end_close',
   {
     id: uuid('id').primaryKey(),
@@ -962,7 +962,7 @@ export const yearEndClose = ocAccounting.table(
 
 export const OPENING_KINDS = ['gl', 'party'] as const;
 
-export const openingBalanceImport = ocAccounting.table(
+export const openingBalanceImport = cbAccounting.table(
   'opening_balance_import',
   {
     id: uuid('id').primaryKey(),

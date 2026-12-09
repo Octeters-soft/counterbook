@@ -114,7 +114,7 @@ Erased values are left out of what `readExtensionPii` returns.
 `ctx.pii.eraseSubject(subjectType, subjectId, { reason })` redacts every value of one subject
 and returns how many it redacted. When that is more than zero it also:
 
-- writes one row to the insert-only `oc_core.personal_data_erasure` (subject, reason, actor, count);
+- writes one row to the insert-only `cb_core.personal_data_erasure` (subject, reason, actor, count);
 - emits `core.pii.erased` with the subject and the count, never the values;
 - replaces the stored response of every idempotency record that put, replaced or read a value of
   the subject, so a replay of those keys fails with `IDEMPOTENCY_RESPONSE_ERASED`.

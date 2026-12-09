@@ -99,9 +99,9 @@ describe('install and migrate', () => {
            WHERE n.nspname = 'events_agency' AND r.relname = 'booking' AND c.contype = 'f'`,
     );
     expect(rows.map((r) => r.def).sort()).toEqual([
-      'FOREIGN KEY (contact_id) REFERENCES oc_dummy.contact(id)',
-      'FOREIGN KEY (invoice_id) REFERENCES oc_accounting.invoice(id)',
-      'FOREIGN KEY (party_id) REFERENCES oc_party.party(id)',
+      'FOREIGN KEY (contact_id) REFERENCES cb_dummy.contact(id)',
+      'FOREIGN KEY (invoice_id) REFERENCES cb_accounting.invoice(id)',
+      'FOREIGN KEY (party_id) REFERENCES cb_party.party(id)',
     ]);
   });
 });
@@ -157,7 +157,7 @@ describe('hooks, listeners, extension fields and contributions', () => {
       custom_fields_private: Record<string, Record<string, string>>;
     }>(
       t.db,
-      sql`SELECT custom_fields, custom_fields_private FROM oc_dummy.contact WHERE id = ${contact.id}`,
+      sql`SELECT custom_fields, custom_fields_private FROM cb_dummy.contact WHERE id = ${contact.id}`,
     );
     expect(row?.custom_fields).toEqual({
       'events-agency': { preferredVenue: 'Harbour Hall' },
@@ -187,7 +187,7 @@ describe('hooks, listeners, extension fields and contributions', () => {
     ).resolves.toBe(true);
     const events = await query<{ type: string }>(
       t.db,
-      sql`SELECT type FROM oc_core.event_log WHERE organization_id = ${ctx.organizationId}`,
+      sql`SELECT type FROM cb_core.event_log WHERE organization_id = ${ctx.organizationId}`,
     );
     expect(events.map((e) => e.type)).toEqual(['dummy.contact.created']);
     expect(mailed.filter((e) => e.organizationId === ctx.organizationId)).toHaveLength(0);

@@ -529,7 +529,7 @@ describe('party', () => {
       erasedFields: 7,
     });
     const events = await t.db.execute(
-      sql`SELECT type, payload FROM oc_core.event_log
+      sql`SELECT type, payload FROM cb_core.event_log
           WHERE organization_id = ${ctx.organizationId ?? ''} AND type = 'party.party.erased'`,
     );
     expect(events.rows).toEqual([

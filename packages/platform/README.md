@@ -1,7 +1,7 @@
-# counterbook/platform
+# Counter Book · platform
 
-Role-based access control for every counterbook plugin. Users and membership come from one of two
-identity pathways: **simple** (your own login, members kept in `oc_platform.organization_member`) or
+Role-based access control for every Counter Book plugin. Users and membership come from one of two
+identity pathways: **simple** (your own login, members kept in `cb_platform.organization_member`) or
 **better-auth** (its sessions, organizations and `member` table). Roles, grants and the
 permission check are the same for both. Full guide: [Access control](../../docs/guides/access-control.md).
 Platform also runs approvals ([guide](../../docs/guides/approvals.md)) and encrypts the PII store

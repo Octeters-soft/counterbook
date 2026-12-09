@@ -1,4 +1,4 @@
-# counterbook
+# Counter Book
 
 Headless business core for TypeScript: a double-entry ledger, accounting, inventory,
 procurement, budgets and access control, installed into your own app. The plugins own their

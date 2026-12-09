@@ -15,10 +15,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const ocPlatform = pgSchema('oc_platform');
+export const cbPlatform = pgSchema('cb_platform');
 
 /** Members of an organization, for the simple identity pathway only. */
-export const organizationMember = ocPlatform.table(
+export const organizationMember = cbPlatform.table(
   'organization_member',
   {
     organizationId: text('organization_id').notNull(),
@@ -37,7 +37,7 @@ export const organizationMember = ocPlatform.table(
 );
 
 /** A named set of permissions, per organization. */
-export const role = ocPlatform.table(
+export const role = cbPlatform.table(
   'role',
   {
     id: uuid('id').primaryKey(),
@@ -56,7 +56,7 @@ export const role = ocPlatform.table(
 );
 
 /** A branch, site, project … : an instance of a scope type. */
-export const scope = ocPlatform.table(
+export const scope = cbPlatform.table(
   'scope',
   {
     id: uuid('id').primaryKey(),
@@ -82,7 +82,7 @@ export const scope = ocPlatform.table(
 );
 
 /** Every ancestor of every scope, itself included at depth 0. */
-export const scopeHierarchy = ocPlatform.table(
+export const scopeHierarchy = cbPlatform.table(
   'scope_hierarchy',
   {
     organizationId: text('organization_id').notNull(),
@@ -110,7 +110,7 @@ export const scopeHierarchy = ocPlatform.table(
  * Another system calling counterbook with a key. The key's secret is stored only as
  * its SHA-256; `key_prefix` finds the client.
  */
-export const apiClient = ocPlatform.table(
+export const apiClient = cbPlatform.table(
   'api_client',
   {
     id: uuid('id').primaryKey(),
@@ -134,7 +134,7 @@ export const apiClient = ocPlatform.table(
  * A role held by a user or an API client, organization-wide (`scope_id` null) or at a scope and everything under
  * it.
  */
-export const roleAssignment = ocPlatform.table(
+export const roleAssignment = cbPlatform.table(
   'role_assignment',
   {
     id: uuid('id').primaryKey(),
@@ -193,7 +193,7 @@ export const APPROVAL_TASK_STATUSES = [
 ] as const;
 
 /** An approval rule for one document type. Stages and condition are JSON data. */
-export const approvalRule = ocPlatform.table(
+export const approvalRule = cbPlatform.table(
   'approval_rule',
   {
     id: uuid('id').primaryKey(),
@@ -222,7 +222,7 @@ export const approvalRule = ocPlatform.table(
 );
 
 /** One submission under approval, with the rule as it was. */
-export const approvalRequest = ocPlatform.table(
+export const approvalRequest = cbPlatform.table(
   'approval_request',
   {
     id: uuid('id').primaryKey(),
@@ -255,7 +255,7 @@ export const approvalRequest = ocPlatform.table(
 );
 
 /** One approver's part of one step. */
-export const approvalTask = ocPlatform.table(
+export const approvalTask = cbPlatform.table(
   'approval_task',
   {
     id: uuid('id').primaryKey(),
@@ -291,7 +291,7 @@ export const approvalTask = ocPlatform.table(
 );
 
 /** The history of a request; insert-only. */
-export const approvalHistory = ocPlatform.table(
+export const approvalHistory = cbPlatform.table(
   'approval_history',
   {
     id: uuid('id').primaryKey(),
@@ -316,7 +316,7 @@ export const approvalHistory = ocPlatform.table(
 );
 
 /** A user's approvals handed to another member for a time range. */
-export const approvalDelegation = ocPlatform.table(
+export const approvalDelegation = cbPlatform.table(
   'approval_delegation',
   {
     id: uuid('id').primaryKey(),

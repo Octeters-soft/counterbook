@@ -56,9 +56,9 @@ function sweep(organizationId: string) {
   async function counts() {
     const rows = await t.db.execute(
       sql`SELECT
-            (SELECT count(*) FROM oc_ledger.ledger_transaction
+            (SELECT count(*) FROM cb_ledger.ledger_transaction
               WHERE organization_id = ${organizationId}) AS transactions,
-            (SELECT count(*) FROM oc_core.event_log
+            (SELECT count(*) FROM cb_core.event_log
               WHERE organization_id = ${organizationId}) AS events`,
     );
     return rows.rows[0];

@@ -380,7 +380,7 @@ describe('approvals on real documents', () => {
       encryption_key_id: string;
       lookup_hash: string | null;
     }>(
-      'SELECT encrypted_value, encryption_key_id, lookup_hash FROM oc_core.personal_data WHERE organization_id = $1',
+      'SELECT encrypted_value, encryption_key_id, lookup_hash FROM cb_core.personal_data WHERE organization_id = $1',
       [o.organizationId],
     );
     expect(rows.rows.length).toBeGreaterThan(0);

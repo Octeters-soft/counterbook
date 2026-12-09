@@ -207,7 +207,7 @@ describe('ledger invariants (property-based)', () => {
           );
         expect(result).toBe(sum === 0n ? 'ok' : 'LEDGER_UNBALANCED');
         const rows = await t.db.execute(
-          sql`SELECT coalesce(sum(amount), 0)::text AS s FROM oc_ledger.posting
+          sql`SELECT coalesce(sum(amount), 0)::text AS s FROM cb_ledger.posting
                WHERE organization_id = ${ctx.organizationId}`,
         );
         expect((rows.rows[0] as { s: string }).s).toBe('0');

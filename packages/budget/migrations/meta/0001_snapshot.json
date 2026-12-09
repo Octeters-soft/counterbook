@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_budget.budget": {
+    "cb_budget.budget": {
       "name": "budget",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "id": {
           "name": "id",
@@ -217,9 +217,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_budget.budget_commitment": {
+    "cb_budget.budget_commitment": {
       "name": "budget_commitment",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "id": {
           "name": "id",
@@ -388,7 +388,7 @@
             "budget_id"
           ],
           "tableTo": "budget",
-          "schemaTo": "oc_budget",
+          "schemaTo": "cb_budget",
           "columnsTo": [
             "id"
           ],
@@ -402,7 +402,7 @@
             "budget_line_id"
           ],
           "tableTo": "budget_line",
-          "schemaTo": "oc_budget",
+          "schemaTo": "cb_budget",
           "columnsTo": [
             "id"
           ],
@@ -416,9 +416,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_budget.budget_line": {
+    "cb_budget.budget_line": {
       "name": "budget_line",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "id": {
           "name": "id",
@@ -538,7 +538,7 @@
             "budget_id"
           ],
           "tableTo": "budget",
-          "schemaTo": "oc_budget",
+          "schemaTo": "cb_budget",
           "columnsTo": [
             "id"
           ],
@@ -552,7 +552,7 @@
             "account_id"
           ],
           "tableTo": "account",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsTo": [
             "id"
           ],
@@ -566,9 +566,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_budget.budget_line_monitor": {
+    "cb_budget.budget_line_monitor": {
       "name": "budget_line_monitor",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -620,7 +620,7 @@
             "budget_line_id"
           ],
           "tableTo": "budget_line",
-          "schemaTo": "oc_budget",
+          "schemaTo": "cb_budget",
           "columnsTo": [
             "id"
           ],
@@ -642,9 +642,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_budget.budget_posting_permit": {
+    "cb_budget.budget_posting_permit": {
       "name": "budget_posting_permit",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -682,9 +682,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_budget.budget_version": {
+    "cb_budget.budget_version": {
       "name": "budget_version",
-      "schema": "oc_budget",
+      "schema": "cb_budget",
       "columns": {
         "id": {
           "name": "id",
@@ -755,7 +755,7 @@
             "budget_id"
           ],
           "tableTo": "budget",
-          "schemaTo": "oc_budget",
+          "schemaTo": "cb_budget",
           "columnsTo": [
             "id"
           ],
@@ -772,7 +772,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_budget": "oc_budget"
+    "cb_budget": "cb_budget"
   },
   "views": {},
   "sequences": {},

@@ -2,7 +2,7 @@
   "name": "@counterbook/accounting",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook accounting: chart of accounts, dimensions, fiscal periods and guards, journals, posting rules and financial reports.",
+  "description": "Counter Book accounting: chart of accounts, dimensions, fiscal periods and guards, journals, posting rules and financial reports.",
   "license": "MIT",
   "repository": {
     "type": "git",

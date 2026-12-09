@@ -88,8 +88,8 @@ async function readSources(registry: Registry): Promise<Source[]> {
 }
 
 async function bootstrap(tx: DbTransaction): Promise<void> {
-  await tx.execute(sql`CREATE SCHEMA IF NOT EXISTS oc_core`);
-  await tx.execute(sql`CREATE TABLE IF NOT EXISTS oc_core.migration (
+  await tx.execute(sql`CREATE SCHEMA IF NOT EXISTS cb_core`);
+  await tx.execute(sql`CREATE TABLE IF NOT EXISTS cb_core.migration (
     plugin_id text NOT NULL,
     tag text NOT NULL,
     sha256 text NOT NULL,
@@ -166,7 +166,7 @@ export async function migrationStatus(
   const sources = await readSources(registry);
   const [exists] = await query<{ found: string | null }>(
     db,
-    sql`SELECT to_regclass('oc_core.migration')::text AS found`,
+    sql`SELECT to_regclass('cb_core.migration')::text AS found`,
   );
   const result = {
     applied: [] as MigrationRef[],

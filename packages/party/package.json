@@ -2,7 +2,7 @@
   "name": "@counterbook/party",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook party: one party model with roles, contacts, addresses, tax identifiers and payout methods.",
+  "description": "Counter Book party: one party model with roles, contacts, addresses, tax identifiers and payout methods.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -50,7 +50,7 @@ beforeEach(() => {
 async function outboxCount(organizationId: string): Promise<number> {
   const [row] = await query<{ n: number }>(
     t.db,
-    sql`SELECT count(*)::int AS n FROM oc_core.event_log WHERE organization_id = ${organizationId}`,
+    sql`SELECT count(*)::int AS n FROM cb_core.event_log WHERE organization_id = ${organizationId}`,
   );
   return row?.n ?? 0;
 }
@@ -231,7 +231,7 @@ describe('idempotency', () => {
 
   it('removes expired records on cleanup', async () => {
     await t.db.execute(
-      sql`UPDATE oc_core.processed_request SET expires_at = now() - interval '1 second'`,
+      sql`UPDATE cb_core.processed_request SET expires_at = now() - interval '1 second'`,
     );
     expect(await t.core.idempotency.cleanup()).toBeGreaterThan(0);
   });

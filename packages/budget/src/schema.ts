@@ -17,7 +17,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const ocBudget = pgSchema('oc_budget');
+export const cbBudget = pgSchema('cb_budget');
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -39,7 +39,7 @@ export interface Policy {
   actual: PolicyAction;
 }
 
-export const budget = ocBudget.table(
+export const budget = cbBudget.table(
   'budget',
   {
     id: uuid('id').primaryKey(),
@@ -84,7 +84,7 @@ export interface PendingLine {
   phasing: Record<string, string> | null;
 }
 
-export const budgetLine = ocBudget.table(
+export const budgetLine = cbBudget.table(
   'budget_line',
   {
     id: uuid('id').primaryKey(),
@@ -109,7 +109,7 @@ export const budgetLine = ocBudget.table(
 );
 
 /** Insert-only snapshot of each approved version. */
-export const budgetVersion = ocBudget.table(
+export const budgetVersion = cbBudget.table(
   'budget_version',
   {
     id: uuid('id').primaryKey(),
@@ -127,7 +127,7 @@ export const budgetVersion = ocBudget.table(
 export const COMMITMENT_STATUSES = ['active', 'closed'] as const;
 
 /** One ledger hold per order line and matching budget line. */
-export const budgetCommitment = ocBudget.table(
+export const budgetCommitment = cbBudget.table(
   'budget_commitment',
   {
     id: uuid('id').primaryKey(),
@@ -163,7 +163,7 @@ export const budgetCommitment = ocBudget.table(
  * A reference budget is about to post to the budget book. The posting guard allows a write
  * only when this row exists, so nothing else can post into the book.
  */
-export const budgetPostingPermit = ocBudget.table(
+export const budgetPostingPermit = cbBudget.table(
   'budget_posting_permit',
   {
     organizationId: text('organization_id').notNull(),
@@ -176,7 +176,7 @@ export const budgetPostingPermit = ocBudget.table(
 );
 
 /** Ledger monitor ids for a line's thresholds. */
-export const budgetLineMonitor = ocBudget.table(
+export const budgetLineMonitor = cbBudget.table(
   'budget_line_monitor',
   {
     organizationId: text('organization_id').notNull(),

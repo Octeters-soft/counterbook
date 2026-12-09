@@ -1,6 +1,6 @@
-CREATE SCHEMA "oc_notes";
+CREATE SCHEMA "cb_notes";
 --> statement-breakpoint
-CREATE TABLE "oc_notes"."note" (
+CREATE TABLE "cb_notes"."note" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"title" text NOT NULL,

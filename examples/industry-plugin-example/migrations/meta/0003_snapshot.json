@@ -101,7 +101,7 @@
           "name": "booking_contact_id_contact_id_fk",
           "tableFrom": "booking",
           "tableTo": "contact",
-          "schemaTo": "oc_dummy",
+          "schemaTo": "cb_dummy",
           "columnsFrom": [
             "contact_id"
           ],
@@ -115,7 +115,7 @@
           "name": "booking_party_id_party_id_fk",
           "tableFrom": "booking",
           "tableTo": "party",
-          "schemaTo": "oc_party",
+          "schemaTo": "cb_party",
           "columnsFrom": [
             "party_id"
           ],
@@ -129,7 +129,7 @@
           "name": "booking_invoice_id_invoice_id_fk",
           "tableFrom": "booking",
           "tableTo": "invoice",
-          "schemaTo": "oc_accounting",
+          "schemaTo": "cb_accounting",
           "columnsFrom": [
             "invoice_id"
           ],
@@ -176,7 +176,7 @@
           "name": "client_profile_contact_id_contact_id_fk",
           "tableFrom": "client_profile",
           "tableTo": "contact",
-          "schemaTo": "oc_dummy",
+          "schemaTo": "cb_dummy",
           "columnsFrom": [
             "contact_id"
           ],

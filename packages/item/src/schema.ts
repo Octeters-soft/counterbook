@@ -13,7 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const ocItem = pgSchema('oc_item');
+export const cbItem = pgSchema('cb_item');
 
 export const VALUATION_METHODS = ['movingAverage', 'fifo'] as const;
 export const ITEM_STATUSES = ['active', 'inactive'] as const;
@@ -23,7 +23,7 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
-export const settings = ocItem.table('settings', {
+export const settings = cbItem.table('settings', {
   organizationId: text('organization_id').primaryKey(),
   defaultValuationMethod: text('default_valuation_method', { enum: VALUATION_METHODS })
     .notNull()
@@ -31,7 +31,7 @@ export const settings = ocItem.table('settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const unitOfMeasure = ocItem.table(
+export const unitOfMeasure = cbItem.table(
   'unit_of_measure',
   {
     id: uuid('id').primaryKey(),
@@ -46,7 +46,7 @@ export const unitOfMeasure = ocItem.table(
   (t) => [uniqueIndex('unit_of_measure_code_idx').on(t.organizationId, t.code)],
 );
 
-export const unitConversion = ocItem.table(
+export const unitConversion = cbItem.table(
   'unit_conversion',
   {
     id: uuid('id').primaryKey(),
@@ -63,7 +63,7 @@ export const unitConversion = ocItem.table(
   (t) => [uniqueIndex('unit_conversion_pair_idx').on(t.organizationId, t.fromUnitId, t.toUnitId)],
 );
 
-export const category = ocItem.table(
+export const category = cbItem.table(
   'category',
   {
     id: uuid('id').primaryKey(),
@@ -86,7 +86,7 @@ export const category = ocItem.table(
   ],
 );
 
-export const item = ocItem.table(
+export const item = cbItem.table(
   'item',
   {
     id: uuid('id').primaryKey(),
@@ -112,7 +112,7 @@ export const item = ocItem.table(
   ],
 );
 
-export const itemUnitConversion = ocItem.table(
+export const itemUnitConversion = cbItem.table(
   'item_unit_conversion',
   {
     id: uuid('id').primaryKey(),
@@ -132,7 +132,7 @@ export const itemUnitConversion = ocItem.table(
   (t) => [uniqueIndex('item_unit_conversion_pair_idx').on(t.itemId, t.fromUnitId, t.toUnitId)],
 );
 
-export const itemPrice = ocItem.table(
+export const itemPrice = cbItem.table(
   'item_price',
   {
     id: uuid('id').primaryKey(),

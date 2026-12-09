@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { integer, pgSchema, pgView, text, timestamp } from 'drizzle-orm/pg-core';
 
-export const migration = pgSchema('oc_core').table('migration', {
+export const migration = pgSchema('cb_core').table('migration', {
   pluginId: text('plugin_id').notNull(),
   tag: text('tag').notNull(),
   sha256: text('sha256').notNull(),

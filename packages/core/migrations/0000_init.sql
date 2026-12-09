@@ -1,6 +1,6 @@
-CREATE SCHEMA "oc_core";
+CREATE SCHEMA "cb_core";
 --> statement-breakpoint
-CREATE TABLE "oc_core"."document_number_counter" (
+CREATE TABLE "cb_core"."document_number_counter" (
 	"organization_id" text NOT NULL,
 	"series_id" text NOT NULL,
 	"period_key" text NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE "oc_core"."document_number_counter" (
 	CONSTRAINT "document_number_counter_organization_id_series_id_period_key_pk" PRIMARY KEY("organization_id","series_id","period_key")
 );
 --> statement-breakpoint
-CREATE TABLE "oc_core"."event_delivery" (
+CREATE TABLE "cb_core"."event_delivery" (
 	"listener_id" text NOT NULL,
 	"event_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE "oc_core"."event_delivery" (
 	CONSTRAINT "event_delivery_listener_id_event_id_pk" PRIMARY KEY("listener_id","event_id")
 );
 --> statement-breakpoint
-CREATE TABLE "oc_core"."event_log" (
+CREATE TABLE "cb_core"."event_log" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"type" text NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE "oc_core"."event_log" (
 	"sequence_no" bigserial NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_core"."personal_data" (
+CREATE TABLE "cb_core"."personal_data" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"subject_type" text NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE "oc_core"."personal_data" (
 	"erased_at" timestamp with time zone
 );
 --> statement-breakpoint
-CREATE TABLE "oc_core"."personal_data_erasure" (
+CREATE TABLE "cb_core"."personal_data_erasure" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"subject_type" text NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE "oc_core"."personal_data_erasure" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_core"."processed_request" (
+CREATE TABLE "cb_core"."processed_request" (
 	"organization_id" text NOT NULL,
 	"key" text NOT NULL,
 	"service" text NOT NULL,
@@ -76,12 +76,12 @@ CREATE TABLE "oc_core"."processed_request" (
 	CONSTRAINT "processed_request_organization_id_key_pk" PRIMARY KEY("organization_id","key")
 );
 --> statement-breakpoint
-ALTER TABLE "oc_core"."event_delivery" ADD CONSTRAINT "event_delivery_event_id_event_log_id_fk" FOREIGN KEY ("event_id") REFERENCES "oc_core"."event_log"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "event_delivery_pending_idx" ON "oc_core"."event_delivery" USING btree ("listener_id","organization_id","db_transaction_id","sequence_no") WHERE status = 'pending';--> statement-breakpoint
-CREATE INDEX "event_log_org_order_idx" ON "oc_core"."event_log" USING btree ("organization_id","db_transaction_id","sequence_no");--> statement-breakpoint
-CREATE INDEX "event_log_occurred_at_idx" ON "oc_core"."event_log" USING btree ("occurred_at");--> statement-breakpoint
-CREATE INDEX "personal_data_subject_idx" ON "oc_core"."personal_data" USING btree ("organization_id","subject_type","subject_id");--> statement-breakpoint
-CREATE INDEX "personal_data_search_idx" ON "oc_core"."personal_data" USING btree ("organization_id","field_name","lookup_hash") WHERE lookup_hash IS NOT NULL;--> statement-breakpoint
-CREATE INDEX "personal_data_erasure_subject_idx" ON "oc_core"."personal_data_erasure" USING btree ("organization_id","subject_type","subject_id");--> statement-breakpoint
-CREATE INDEX "processed_request_expires_at_idx" ON "oc_core"."processed_request" USING btree ("expires_at");--> statement-breakpoint
-CREATE INDEX "processed_request_personal_data_subjects_idx" ON "oc_core"."processed_request" USING gin ("personal_data_subjects");
+ALTER TABLE "cb_core"."event_delivery" ADD CONSTRAINT "event_delivery_event_id_event_log_id_fk" FOREIGN KEY ("event_id") REFERENCES "cb_core"."event_log"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "event_delivery_pending_idx" ON "cb_core"."event_delivery" USING btree ("listener_id","organization_id","db_transaction_id","sequence_no") WHERE status = 'pending';--> statement-breakpoint
+CREATE INDEX "event_log_org_order_idx" ON "cb_core"."event_log" USING btree ("organization_id","db_transaction_id","sequence_no");--> statement-breakpoint
+CREATE INDEX "event_log_occurred_at_idx" ON "cb_core"."event_log" USING btree ("occurred_at");--> statement-breakpoint
+CREATE INDEX "personal_data_subject_idx" ON "cb_core"."personal_data" USING btree ("organization_id","subject_type","subject_id");--> statement-breakpoint
+CREATE INDEX "personal_data_search_idx" ON "cb_core"."personal_data" USING btree ("organization_id","field_name","lookup_hash") WHERE lookup_hash IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "personal_data_erasure_subject_idx" ON "cb_core"."personal_data_erasure" USING btree ("organization_id","subject_type","subject_id");--> statement-breakpoint
+CREATE INDEX "processed_request_expires_at_idx" ON "cb_core"."processed_request" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "processed_request_personal_data_subjects_idx" ON "cb_core"."processed_request" USING gin ("personal_data_subjects");

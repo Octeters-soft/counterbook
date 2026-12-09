@@ -23,7 +23,7 @@ const transfer = (amount = 1000n) => [
 
 async function events(organizationId: string, prefix: string) {
   const rows = await t.db.execute<{ type: string; payload: Record<string, unknown> }>(
-    sql`SELECT type, payload FROM oc_core.event_log WHERE organization_id = ${organizationId} AND type LIKE ${`${prefix}%`} ORDER BY sequence_no`,
+    sql`SELECT type, payload FROM cb_core.event_log WHERE organization_id = ${organizationId} AND type LIKE ${`${prefix}%`} ORDER BY sequence_no`,
   );
   return rows.rows;
 }
@@ -241,7 +241,7 @@ describe('journal lifecycle', () => {
     expect(approved).toMatchObject({ status: 'posted', holdReason: null });
     await expect(
       t.db.execute(
-        sql`UPDATE oc_accounting.journal SET status = 'draft' WHERE id = ${approved.id}`,
+        sql`UPDATE cb_accounting.journal SET status = 'draft' WHERE id = ${approved.id}`,
       ),
     ).rejects.toSatisfy((error: unknown) => {
       const cause = error instanceof Error ? error.cause : undefined;

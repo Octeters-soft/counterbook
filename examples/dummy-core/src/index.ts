@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { contact } from './schema.js';
 import { dummyEndpoints } from './endpoints.js';
 
-export { contact, ocDummy } from './schema.js';
+export { contact, cbDummy } from './schema.js';
 
 export interface ContactValidator {
   validate(input: {

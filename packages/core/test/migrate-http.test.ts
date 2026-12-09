@@ -100,7 +100,7 @@ describe('migrations', () => {
       await expect(core.migrate()).resolves.toBeDefined();
       const [row] = await query<{ n: number }>(
         core.db,
-        sql`SELECT count(*)::int AS n FROM oc_core.migration`,
+        sql`SELECT count(*)::int AS n FROM cb_core.migration`,
       );
       expect(row?.n).toBe(3);
     } finally {

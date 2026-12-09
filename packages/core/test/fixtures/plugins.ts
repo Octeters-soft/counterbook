@@ -62,7 +62,7 @@ const notesServices = {
       const id = uuidv7();
       const amount = input.amount ?? 0n;
       await ctx.tx.execute(
-        sql`INSERT INTO oc_notes.note (id, organization_id, title, amount, custom_fields)
+        sql`INSERT INTO cb_notes.note (id, organization_id, title, amount, custom_fields)
             VALUES (${id}, ${ctx.organizationId}, ${title}, ${amount.toString()}, ${JSON.stringify(customFields)}::jsonb)`,
       );
       if (input.skipAwait) {
@@ -87,7 +87,7 @@ const notesServices = {
         customFields: Record<string, Record<string, unknown>>;
       }>(
         ctx.tx,
-        sql`SELECT id, title, amount::text AS amount, custom_fields AS "customFields" FROM oc_notes.note WHERE id = ${input.id} AND organization_id = ${ctx.organizationId}`,
+        sql`SELECT id, title, amount::text AS amount, custom_fields AS "customFields" FROM cb_notes.note WHERE id = ${input.id} AND organization_id = ${ctx.organizationId}`,
       );
       return row ? { ...row, amount: BigInt(row.amount) } : null;
     },
@@ -100,7 +100,7 @@ const notesServices = {
     async handler(_input, ctx) {
       const [row] = await query<{ n: number }>(
         ctx.tx,
-        sql`SELECT count(*)::int AS n FROM oc_notes.note WHERE organization_id = ${ctx.organizationId}`,
+        sql`SELECT count(*)::int AS n FROM cb_notes.note WHERE organization_id = ${ctx.organizationId}`,
       );
       return row?.n ?? 0;
     },

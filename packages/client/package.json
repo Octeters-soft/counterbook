@@ -2,7 +2,7 @@
   "name": "@counterbook/client",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook client: a typed client for the HTTP endpoints, with no runtime dependencies.",
+  "description": "Counter Book client: a typed client for the HTTP endpoints, with no runtime dependencies.",
   "license": "MIT",
   "repository": {
     "type": "git",

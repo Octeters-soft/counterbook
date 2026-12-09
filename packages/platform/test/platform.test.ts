@@ -363,7 +363,7 @@ describe('isolation', () => {
     });
     const [g] = await t.db
       .execute<{ n: number }>(
-        sql`SELECT count(*)::int AS n FROM oc_platform.role WHERE organization_id = ${a.organizationId}`,
+        sql`SELECT count(*)::int AS n FROM cb_platform.role WHERE organization_id = ${a.organizationId}`,
       )
       .then((r) => r.rows);
     expect(g).toEqual({ n: 1 });

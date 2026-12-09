@@ -67,6 +67,6 @@ describe('tenant isolation: platform', () => {
 
   it('keeps every platform table per organization', async () => {
     const missing = await organizationColumnCheck(w.t.pool, {});
-    expect(missing.filter((t) => t.startsWith('oc_platform.'))).toEqual([]);
+    expect(missing.filter((t) => t.startsWith('cb_platform.'))).toEqual([]);
   });
 });

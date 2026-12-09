@@ -2,7 +2,7 @@
   "name": "@counterbook/item",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook item: items, categories, units of measure, conversions and price history.",
+  "description": "Counter Book item: items, categories, units of measure, conversions and price history.",
   "license": "MIT",
   "repository": {
     "type": "git",

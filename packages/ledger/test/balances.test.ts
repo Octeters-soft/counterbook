@@ -95,7 +95,7 @@ describe('balances', () => {
     await seed(ctx);
     await rollupAll(t, ctx);
     const rows = await t.db.execute(
-      sql`SELECT dimension_key AS dimension, count(*)::int AS n FROM oc_ledger.daily_balance_by_dimension
+      sql`SELECT dimension_key AS dimension, count(*)::int AS n FROM cb_ledger.daily_balance_by_dimension
            WHERE organization_id = ${ctx.organizationId} GROUP BY dimension`,
     );
     expect(rows.rows).toEqual([{ dimension: 'project', n: 8 }]);
@@ -326,7 +326,7 @@ describe('monitors', () => {
     const crossings = async () => {
       await rollupAll(t, ctx);
       const rows = await t.db.execute(
-        sql`SELECT count(*)::int AS n FROM oc_core.event_log
+        sql`SELECT count(*)::int AS n FROM cb_core.event_log
              WHERE organization_id = ${ctx.organizationId} AND type = 'ledger.balance.thresholdCrossed'`,
       );
       return (rows.rows[0] as { n: number }).n;
@@ -398,7 +398,7 @@ describe('hash chain', () => {
       await client.query('BEGIN');
       await client.query('SET LOCAL session_replication_role = replica');
       await client.query(
-        `UPDATE oc_ledger.posting SET amount = amount * 10 WHERE transaction_id = $1`,
+        `UPDATE cb_ledger.posting SET amount = amount * 10 WHERE transaction_id = $1`,
         [target?.id],
       );
       await client.query('COMMIT');
@@ -443,7 +443,7 @@ describe('automatic rollup', () => {
         );
       }
       const rolled = await auto.db.execute(
-        sql`SELECT sum(posted_amount)::text AS s FROM oc_ledger.daily_balance
+        sql`SELECT sum(posted_amount)::text AS s FROM cb_ledger.daily_balance
              WHERE organization_id = ${ctx.organizationId} AND account = 'a:y'`,
       );
       expect(BigInt((rolled.rows[0] as { s: string }).s)).toBeGreaterThanOrEqual(7n);
@@ -460,15 +460,15 @@ describe('dimension rollup added later', () => {
     await rollupAll(t, ctx);
     // As if `project` was listed only after these postings were rolled up.
     await t.db.execute(
-      sql`DELETE FROM oc_ledger.daily_balance_by_dimension WHERE organization_id = ${ctx.organizationId}`,
+      sql`DELETE FROM cb_ledger.daily_balance_by_dimension WHERE organization_id = ${ctx.organizationId}`,
     );
     await t.db.execute(
-      sql`UPDATE oc_ledger.daily_balance_progress SET dimensions = '[]' WHERE organization_id = ${ctx.organizationId}`,
+      sql`UPDATE cb_ledger.daily_balance_progress SET dimensions = '[]' WHERE organization_id = ${ctx.organizationId}`,
     );
     expect(await balances(ctx)).toEqual(expected);
     await rollupAll(t, ctx);
     const rows = await t.db.execute(
-      sql`SELECT count(*)::int AS n FROM oc_ledger.daily_balance_by_dimension
+      sql`SELECT count(*)::int AS n FROM cb_ledger.daily_balance_by_dimension
            WHERE organization_id = ${ctx.organizationId}`,
     );
     expect(rows.rows).toEqual([{ n: 8 }]);

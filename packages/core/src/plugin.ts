@@ -114,7 +114,7 @@ export interface PiiApi {
   erase(refs: readonly string[]): Promise<void>;
   /**
    * Erases every value stored for one subject. When anything was redacted, it writes one
-   * `oc_core.personal_data_erasure` row, drops the stored idempotency responses that held the subject's
+   * `cb_core.personal_data_erasure` row, drops the stored idempotency responses that held the subject's
    * data, and emits `core.pii.erased`. Returns how many values were redacted (0 when the
    * subject was already erased).
    */

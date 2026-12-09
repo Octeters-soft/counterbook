@@ -1,4 +1,4 @@
-# counterbook/accounting
+# Counter Book · accounting
 
 Double-entry accounting on top of `counterbook/ledger`: setup and fiscal calendar, periods and
 their guards, a chart of accounts with subtypes, templates and mappings, dimensions, journal

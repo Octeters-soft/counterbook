@@ -1,4 +1,4 @@
-# counterbook/ledger
+# Counter Book · ledger
 
 The only place balances are written. Books of balanced, immutable transactions for money (`gl`),
 stock quantities (`stock`) and budget commitments (`budget`), plus any book a consumer registers.

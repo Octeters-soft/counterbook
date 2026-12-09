@@ -12,7 +12,7 @@ We aim to acknowledge reports within 3 working days and to agree a disclosure ti
 
 ## Scope
 
-counterbook handles financial and personal data. We especially want to hear about:
+Counter Book handles financial and personal data. We especially want to hear about:
 
 - tenant isolation failures (one organization reading or changing another's data);
 - permission bypasses (RBAC or scope checks);

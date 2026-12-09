@@ -2,7 +2,7 @@
   "name": "@counterbook/inventory",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook inventory: locations, stock movements in the ledger stock book, valuation and stock accounting.",
+  "description": "Counter Book inventory: locations, stock movements in the ledger stock book, valuation and stock accounting.",
   "license": "MIT",
   "repository": {
     "type": "git",

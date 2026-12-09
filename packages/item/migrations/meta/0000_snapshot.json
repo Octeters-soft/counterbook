@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_item.category": {
+    "cb_item.category": {
       "name": "category",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -103,7 +103,7 @@
           "name": "category_parent_id_category_id_fk",
           "tableFrom": "category",
           "tableTo": "category",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "parent_id"
           ],
@@ -120,9 +120,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.item": {
+    "cb_item.item": {
       "name": "item",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -290,7 +290,7 @@
           "name": "item_category_id_category_id_fk",
           "tableFrom": "item",
           "tableTo": "category",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "category_id"
           ],
@@ -304,7 +304,7 @@
           "name": "item_purchase_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "purchase_unit_id"
           ],
@@ -318,7 +318,7 @@
           "name": "item_stock_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "stock_unit_id"
           ],
@@ -332,7 +332,7 @@
           "name": "item_issue_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "issue_unit_id"
           ],
@@ -349,9 +349,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.item_price": {
+    "cb_item.item_price": {
       "name": "item_price",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -443,7 +443,7 @@
           "name": "item_price_item_id_item_id_fk",
           "tableFrom": "item_price",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -457,7 +457,7 @@
           "name": "item_price_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item_price",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "unit_id"
           ],
@@ -474,9 +474,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.item_unit_conversion": {
+    "cb_item.item_unit_conversion": {
       "name": "item_unit_conversion",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -556,7 +556,7 @@
           "name": "item_unit_conversion_item_id_item_id_fk",
           "tableFrom": "item_unit_conversion",
           "tableTo": "item",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "item_id"
           ],
@@ -570,7 +570,7 @@
           "name": "item_unit_conversion_from_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item_unit_conversion",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "from_unit_id"
           ],
@@ -584,7 +584,7 @@
           "name": "item_unit_conversion_to_unit_id_unit_of_measure_id_fk",
           "tableFrom": "item_unit_conversion",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "to_unit_id"
           ],
@@ -601,9 +601,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.settings": {
+    "cb_item.settings": {
       "name": "settings",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -634,9 +634,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.unit_conversion": {
+    "cb_item.unit_conversion": {
       "name": "unit_conversion",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -710,7 +710,7 @@
           "name": "unit_conversion_from_unit_id_unit_of_measure_id_fk",
           "tableFrom": "unit_conversion",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "from_unit_id"
           ],
@@ -724,7 +724,7 @@
           "name": "unit_conversion_to_unit_id_unit_of_measure_id_fk",
           "tableFrom": "unit_conversion",
           "tableTo": "unit_of_measure",
-          "schemaTo": "oc_item",
+          "schemaTo": "cb_item",
           "columnsFrom": [
             "to_unit_id"
           ],
@@ -741,9 +741,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_item.unit_of_measure": {
+    "cb_item.unit_of_measure": {
       "name": "unit_of_measure",
-      "schema": "oc_item",
+      "schema": "cb_item",
       "columns": {
         "id": {
           "name": "id",
@@ -824,7 +824,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_item": "oc_item"
+    "cb_item": "cb_item"
   },
   "sequences": {},
   "roles": {},

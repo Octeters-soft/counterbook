@@ -2,9 +2,9 @@
 import { customFieldsColumn } from 'counterbook';
 import { index, jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-export const ocDummy = pgSchema('oc_dummy');
+export const cbDummy = pgSchema('cb_dummy');
 
-export const contact = ocDummy.table(
+export const contact = cbDummy.table(
   'contact',
   {
     id: uuid('id').primaryKey(),

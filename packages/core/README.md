@@ -1,6 +1,6 @@
-# counterbook
+# Counter Book
 
-The runtime every counterbook plugin builds on: `createCore()`, the plugin contract, the service call
+The runtime every Counter Book plugin builds on: `createCore()`, the plugin contract, the service call
 pipeline, transactions, idempotency, the event outbox and dispatcher, hooks, extension points and
 fields, typed errors, money/decimal primitives, the migration runner and CLI, and a fetch-API HTTP
 handler.
@@ -122,5 +122,5 @@ loader: `node --import tsx node_modules/counterbook/dist/cli.js migrate --config
 
 ## Tables
 
-`oc_core.migration`, `oc_core.processed_request`, `oc_core.event_log`,
-`oc_core.event_delivery`.
+`cb_core.migration`, `cb_core.processed_request`, `cb_core.event_log`,
+`cb_core.event_delivery`.

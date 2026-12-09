@@ -1,6 +1,6 @@
-CREATE SCHEMA "oc_budget";
+CREATE SCHEMA "cb_budget";
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget" (
+CREATE TABLE "cb_budget"."budget" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"code" text NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE "oc_budget"."budget" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget_commitment" (
+CREATE TABLE "cb_budget"."budget_commitment" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"budget_id" uuid NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE "oc_budget"."budget_commitment" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget_line" (
+CREATE TABLE "cb_budget"."budget_line" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"budget_id" uuid NOT NULL,
 	"organization_id" text NOT NULL,
@@ -54,7 +54,7 @@ CREATE TABLE "oc_budget"."budget_line" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget_line_monitor" (
+CREATE TABLE "cb_budget"."budget_line_monitor" (
 	"organization_id" text NOT NULL,
 	"budget_line_id" uuid NOT NULL,
 	"percent" integer NOT NULL,
@@ -62,14 +62,14 @@ CREATE TABLE "oc_budget"."budget_line_monitor" (
 	CONSTRAINT "budget_line_monitor_pk" PRIMARY KEY("budget_line_id","percent")
 );
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget_posting_permit" (
+CREATE TABLE "cb_budget"."budget_posting_permit" (
 	"organization_id" text NOT NULL,
 	"reference" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "budget_posting_permit_pk" PRIMARY KEY("organization_id","reference")
 );
 --> statement-breakpoint
-CREATE TABLE "oc_budget"."budget_version" (
+CREATE TABLE "cb_budget"."budget_version" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"budget_id" uuid NOT NULL,
@@ -78,19 +78,19 @@ CREATE TABLE "oc_budget"."budget_version" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_commitment" ADD CONSTRAINT "budget_commitment_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "oc_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_commitment" ADD CONSTRAINT "budget_commitment_budget_line_id_budget_line_id_fk" FOREIGN KEY ("budget_line_id") REFERENCES "oc_budget"."budget_line"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_line" ADD CONSTRAINT "budget_line_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "oc_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_line" ADD CONSTRAINT "budget_line_account_id_account_id_fk" FOREIGN KEY ("account_id") REFERENCES "oc_accounting"."account"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_line_monitor" ADD CONSTRAINT "budget_line_monitor_budget_line_id_budget_line_id_fk" FOREIGN KEY ("budget_line_id") REFERENCES "oc_budget"."budget_line"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "oc_budget"."budget_version" ADD CONSTRAINT "budget_version_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "oc_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_code_idx" ON "oc_budget"."budget" USING btree ("organization_id","code");--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_number_idx" ON "oc_budget"."budget" USING btree ("organization_id","number") WHERE number IS NOT NULL;--> statement-breakpoint
-CREATE INDEX "budget_status_idx" ON "oc_budget"."budget" USING btree ("organization_id","status");--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_commitment_source_idx" ON "oc_budget"."budget_commitment" USING btree ("organization_id","source_id","revision","budget_line_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_commitment_reference_idx" ON "oc_budget"."budget_commitment" USING btree ("organization_id","reference");--> statement-breakpoint
-CREATE INDEX "budget_commitment_line_idx" ON "oc_budget"."budget_commitment" USING btree ("budget_line_id","status");--> statement-breakpoint
-CREATE INDEX "budget_line_budget_idx" ON "oc_budget"."budget_line" USING btree ("budget_id");--> statement-breakpoint
-CREATE INDEX "budget_line_account_idx" ON "oc_budget"."budget_line" USING btree ("organization_id","account_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_line_monitor_id_idx" ON "oc_budget"."budget_line_monitor" USING btree ("monitor_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "budget_version_idx" ON "oc_budget"."budget_version" USING btree ("budget_id","version");
+ALTER TABLE "cb_budget"."budget_commitment" ADD CONSTRAINT "budget_commitment_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "cb_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_budget"."budget_commitment" ADD CONSTRAINT "budget_commitment_budget_line_id_budget_line_id_fk" FOREIGN KEY ("budget_line_id") REFERENCES "cb_budget"."budget_line"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_budget"."budget_line" ADD CONSTRAINT "budget_line_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "cb_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_budget"."budget_line" ADD CONSTRAINT "budget_line_account_id_account_id_fk" FOREIGN KEY ("account_id") REFERENCES "cb_accounting"."account"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_budget"."budget_line_monitor" ADD CONSTRAINT "budget_line_monitor_budget_line_id_budget_line_id_fk" FOREIGN KEY ("budget_line_id") REFERENCES "cb_budget"."budget_line"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cb_budget"."budget_version" ADD CONSTRAINT "budget_version_budget_id_budget_id_fk" FOREIGN KEY ("budget_id") REFERENCES "cb_budget"."budget"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_code_idx" ON "cb_budget"."budget" USING btree ("organization_id","code");--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_number_idx" ON "cb_budget"."budget" USING btree ("organization_id","number") WHERE number IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "budget_status_idx" ON "cb_budget"."budget" USING btree ("organization_id","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_commitment_source_idx" ON "cb_budget"."budget_commitment" USING btree ("organization_id","source_id","revision","budget_line_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_commitment_reference_idx" ON "cb_budget"."budget_commitment" USING btree ("organization_id","reference");--> statement-breakpoint
+CREATE INDEX "budget_commitment_line_idx" ON "cb_budget"."budget_commitment" USING btree ("budget_line_id","status");--> statement-breakpoint
+CREATE INDEX "budget_line_budget_idx" ON "cb_budget"."budget_line" USING btree ("budget_id");--> statement-breakpoint
+CREATE INDEX "budget_line_account_idx" ON "cb_budget"."budget_line" USING btree ("organization_id","account_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_line_monitor_id_idx" ON "cb_budget"."budget_line_monitor" USING btree ("monitor_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "budget_version_idx" ON "cb_budget"."budget_version" USING btree ("budget_id","version");

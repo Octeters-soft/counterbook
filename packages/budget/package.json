@@ -2,7 +2,7 @@
   "name": "@counterbook/budget",
   "version": "0.1.0",
   "private": true,
-  "description": "counterbook budget: budgets per dimension, commitments and actuals in the ledger budget book, policies and threshold monitors.",
+  "description": "Counter Book budget: budgets per dimension, commitments and actuals in the ledger budget book, policies and threshold monitors.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -156,7 +156,7 @@ export class ConditionEvaluator {
     if (this.functional !== undefined) return this.functional;
     // Platform runs without accounting too; then no amount has a known functional value.
     const installed = (await this.ctx.tx.execute(
-      sql`SELECT to_regclass('oc_accounting.settings') IS NOT NULL AS found`,
+      sql`SELECT to_regclass('cb_accounting.settings') IS NOT NULL AS found`,
     )) as unknown as { rows: { found: boolean }[] };
     if (!installed.rows[0]?.found) {
       this.functional = null;

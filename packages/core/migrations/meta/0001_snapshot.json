@@ -4,9 +4,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "oc_core.document_number_counter": {
+    "cb_core.document_number_counter": {
       "name": "document_number_counter",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -57,9 +57,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_core.event_delivery": {
+    "cb_core.event_delivery": {
       "name": "event_delivery",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "listener_id": {
           "name": "listener_id",
@@ -170,7 +170,7 @@
             "event_id"
           ],
           "tableTo": "event_log",
-          "schemaTo": "oc_core",
+          "schemaTo": "cb_core",
           "columnsTo": [
             "id"
           ],
@@ -192,9 +192,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_core.event_log": {
+    "cb_core.event_log": {
       "name": "event_log",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "id": {
           "name": "id",
@@ -310,9 +310,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_core.personal_data": {
+    "cb_core.personal_data": {
       "name": "personal_data",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "id": {
           "name": "id",
@@ -440,9 +440,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_core.personal_data_erasure": {
+    "cb_core.personal_data_erasure": {
       "name": "personal_data_erasure",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "id": {
           "name": "id",
@@ -536,9 +536,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "oc_core.processed_request": {
+    "cb_core.processed_request": {
       "name": "processed_request",
-      "schema": "oc_core",
+      "schema": "cb_core",
       "columns": {
         "organization_id": {
           "name": "organization_id",
@@ -660,7 +660,7 @@
   },
   "enums": {},
   "schemas": {
-    "oc_core": "oc_core"
+    "cb_core": "cb_core"
   },
   "views": {},
   "sequences": {},
