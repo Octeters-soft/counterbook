@@ -1,5 +1,9 @@
 # Guides
 
+- [Getting started](getting-started.md)
+- [Mount it in your app](mounting.md)
+- [The first organization](first-organization.md)
+- [Which plugins to register](plugins.md)
 - [Installing](installing.md) (install, peer dependencies, migrations, releasing)
 - [Using the ledger](ledger.md)
 - [Parties](party.md)
@@ -11,4 +15,4 @@
 - [Encrypting personal data](pii-encryption.md)
 - [The typed client](client.md)
 
-Planned: getting started, writing a plugin, writing a country pack (validated by `examples/`).
+Planned: writing a plugin, writing a country pack (validated by `examples/`).

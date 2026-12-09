@@ -288,6 +288,7 @@ If you write plugins, run the tenant isolation suite over your services: see the
 
 **Guides**
 
+- [Getting started](docs/guides/getting-started.md)
 - [Installing](docs/guides/installing.md)
 - [Access control](docs/guides/access-control.md)
 - [Accounting](docs/guides/accounting.md)

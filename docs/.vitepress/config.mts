@@ -44,6 +44,10 @@ const packages = [
 ] as const;
 
 const guides = [
+  ['getting-started', 'Getting started'],
+  ['mounting', 'Mount it in your app'],
+  ['first-organization', 'The first organization'],
+  ['plugins', 'Which plugins to register'],
   ['installing', 'Installing'],
   ['ledger', 'Using the ledger'],
   ['party', 'Parties'],

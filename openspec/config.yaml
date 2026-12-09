@@ -1,0 +1,30 @@
+schema: spec-driven
+
+context: |
+  counterbook is a headless TypeScript library of business-core plugins: a double-entry
+  ledger, accounting, inventory, procurement, budgets, and access control. One published
+  package, `counterbook`, brings every part at one matching version. Import each part from
+  its own path (`counterbook`, `counterbook/platform`, `counterbook/ledger`, and so on).
+  The host owns the UI. Plugins own their tables and their API.
+
+  Requirements: Node.js 22 or later, PostgreSQL 16 or later. Amounts are bigint minor units.
+  In 0.x, pin the exact version.
+
+  Docs are VitePress over `docs/` and the package READMEs (`docs/.vitepress/config.mts`).
+  Guides live in `docs/guides/`. `docs/scripts/check-snippets.mjs` type-checks every `ts`
+  fence in the README, the guides, and the package READMEs against `docs/snippets/prelude.ts`.
+  Fence a fragment that cannot stand alone as `ts no-check`. Relative links stay
+  repository-relative; the site rewrites them.
+
+  The reference host is `examples/host-app`. `hostPlugins()` allows every call.
+  `hostPluginsWithPlatform` is the path integrators should follow.
+
+rules:
+  specs:
+    - Use SHALL/MUST for normative requirements and a WHEN/THEN scenario for each requirement.
+    - Describe what a reader can do by following the guide, not the wording of individual sentences.
+  proposal:
+    - Include a "Non-goals" section.
+    - Do not propose runtime, API, schema, or migration changes for a docs-only change.
+  tasks:
+    - Each task is a checkbox small enough to finish in one session, and says how to verify it.
