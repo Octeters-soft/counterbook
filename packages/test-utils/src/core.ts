@@ -70,6 +70,13 @@ export async function createTestCore<const P extends readonly PluginDefinition[]
   });
 
   const pool = new pg.Pool({ connectionString: database.url, max: config.poolSize ?? 10 });
+  // An idle client emits `error` when its backend is shut down (database drop, container stop).
+  // With no listener that becomes an unhandled error after the assertions have already passed.
+  pool.on('error', (err) => {
+    const code = (err as { code?: string }).code;
+    if (code === '57P01' || code === '57P02' || code === '57P03') return;
+    throw err;
+  });
   const db = drizzle({ client: pool });
   const core = createCore({ logLevel: 'warn', ...config, database: drizzleAdapter(db) });
   return {

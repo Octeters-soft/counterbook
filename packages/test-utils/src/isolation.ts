@@ -125,7 +125,7 @@ async function orgTables(pool: pg.Pool): Promise<OrgTable[]> {
       FROM information_schema.columns c
       JOIN information_schema.tables t
         ON t.table_schema = c.table_schema AND t.table_name = c.table_name
-     WHERE c.table_schema LIKE 'oc\\_%' AND t.table_type = 'BASE TABLE'
+     WHERE c.table_schema LIKE 'cb\\_%' AND t.table_type = 'BASE TABLE'
      GROUP BY c.table_schema, c.table_name
     HAVING bool_or(c.column_name = 'organization_id')
      ORDER BY 1, 2`);
@@ -588,7 +588,7 @@ export async function organizationColumnCheck(
   const { rows } = await pool.query<{ name: string }>(`
     SELECT t.table_schema || '.' || t.table_name AS name
       FROM information_schema.tables t
-     WHERE t.table_schema LIKE 'oc\\_%' AND t.table_type = 'BASE TABLE'
+     WHERE t.table_schema LIKE 'cb\\_%' AND t.table_type = 'BASE TABLE'
        AND NOT EXISTS (
          SELECT 1 FROM information_schema.columns c
           WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name
