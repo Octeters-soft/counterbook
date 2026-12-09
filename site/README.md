@@ -18,10 +18,10 @@ In development the docs links point to `http://localhost:5173`, where
 
 Two environment variables, read at build time (see [`.env.example`](.env.example)):
 
-| Variable          | Example                        | Used for                                 |
-| ----------------- | ------------------------------ | ---------------------------------------- |
-| `PUBLIC_SITE_URL` | `https://counterbook.dev`      | Canonical links, Open Graph, the sitemap |
-| `PUBLIC_DOCS_URL` | `https://docs.counterbook.dev` | Every link into the docs                 |
+| Variable          | Example                      | Used for                                 |
+| ----------------- | ---------------------------- | ---------------------------------------- |
+| `PUBLIC_SITE_URL` | `https://brandbro.site`      | Canonical links, Open Graph, the sitemap |
+| `PUBLIC_DOCS_URL` | `https://docs.brandbro.site` | Every link into the docs                 |
 
 A production build fails if either is missing, so a deploy cannot ship links to localhost.
 The version badge reads `packages/counterbook/package.json`, so it updates with each release.
@@ -29,7 +29,7 @@ The version badge reads `packages/counterbook/package.json`, so it updates with 
 ## Build
 
 ```bash
-PUBLIC_SITE_URL=https://counterbook.dev PUBLIC_DOCS_URL=https://docs.counterbook.dev \
+PUBLIC_SITE_URL=https://brandbro.site PUBLIC_DOCS_URL=https://docs.brandbro.site \
   pnpm --filter @counterbook-examples/site build   # writes site/dist
 ```
 
@@ -54,3 +54,19 @@ security headers and long-lived caching for hashed assets.
 ## Open Graph image
 
 `public/og.png` is generated. After changing the tagline, run `node scripts/og-image.mjs`.
+
+## Deploy the docs to Cloudflare Pages
+
+The docs go on the `docs.` subdomain as a second Pages project from the same repository:
+
+| Setting                | Value                                                               |
+| ---------------------- | ------------------------------------------------------------------- |
+| Framework preset       | VitePress                                                           |
+| Root directory         | _(empty: the repository root)_                                      |
+| Build command          | `pnpm build && pnpm --filter @counterbook-examples/docs docs:build` |
+| Build output directory | `docs/.vitepress/dist`                                              |
+| Environment variables  | `NODE_VERSION=22`; optional `SITE_URL` and `DOCS_URL` to override   |
+
+`pnpm build` comes first because the API reference is generated from the built packages. The
+docs logo links to `SITE_URL` (default `https://brandbro.site`) and the sitemap uses `DOCS_URL`
+(default `https://docs.brandbro.site`). Leave `DOCS_BASE` unset so the docs are served from `/`.

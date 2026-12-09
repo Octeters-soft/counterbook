@@ -7,11 +7,11 @@ import { defineConfig } from 'vitepress';
 
 const REPOSITORY = 'https://github.com/Octeters-soft/counterbook';
 
-/**
- * The same Markdown renders on GitHub and on the site, so its relative links are written for
- * the repository. On the site: a link to a page under docs/ stays a page, a package README
- * becomes its /packages/ page, and any other file of the repository opens on GitHub.
- */
+const SITE_URL =
+  process.env.SITE_URL ??
+  (process.argv.includes('dev') ? 'http://localhost:4321' : 'https://brandbro.site');
+const DOCS_URL = process.env.DOCS_URL ?? 'https://docs.brandbro.site';
+
 export function siteLink(href: string, page: string): string {
   if (/^[a-z]+:|^#|^\//i.test(href)) return href;
   const [path = '', hash = ''] = href.split(/(?=#)/);
@@ -72,6 +72,7 @@ export default defineConfig({
   ],
   cleanUrls: true,
   lastUpdated: false,
+  sitemap: { hostname: DOCS_URL },
   srcExclude: ['node_modules/**', 'scripts/**', 'snippets/**', '.snippets/**'],
   // The folder indexes are README.md files, so GitHub shows them too.
   rewrites: {
@@ -96,6 +97,7 @@ export default defineConfig({
   },
   themeConfig: {
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: '' },
+    logoLink: SITE_URL,
     nav: [
       { text: 'Guides', link: '/guides/installing' },
       { text: 'Packages', link: '/packages/counterbook' },
