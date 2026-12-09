@@ -1,0 +1,31 @@
+---
+import Compare from '../components/Compare.astro';
+import Cta from '../components/Cta.astro';
+import Faq from '../components/Faq.astro';
+import Features from '../components/Features.astro';
+import Footer from '../components/Footer.astro';
+import Hero from '../components/Hero.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Nav from '../components/Nav.astro';
+import Packages from '../components/Packages.astro';
+import Roadmap from '../components/Roadmap.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Counter Book · Headless business-core plugins for TypeScript"
+  description="A double-entry ledger, accounting, inventory, procurement, budgets and access control, as TypeScript plugins installed into your own app. MIT licensed."
+>
+  <Nav />
+  <main>
+    <Hero />
+    <Features />
+    <HowItWorks />
+    <Packages />
+    <Compare />
+    <Roadmap />
+    <Faq />
+    <Cta />
+  </main>
+  <Footer />
+</Base>

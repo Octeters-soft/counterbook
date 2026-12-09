@@ -1,0 +1,119 @@
+---
+import { docs } from '../config';
+import Icon from './Icon.astro';
+
+const packages = [
+  { path: 'counterbook', page: 'counterbook', text: 'createCore(), the plugin contract, transactions, events, migrations and the HTTP handler.' },
+  { path: 'counterbook/platform', page: 'platform', text: 'Organizations, members, roles, grants, branch scopes, API clients, approvals and PII encryption.' },
+  { path: 'counterbook/ledger', page: 'ledger', text: 'Double-entry ledger: books, balanced transactions, holds, balances and monitors.' },
+  { path: 'counterbook/accounting', page: 'accounting', text: 'Chart of accounts, journals, invoices and bills, payments, periods and financial reports.' },
+  { path: 'counterbook/inventory', page: 'inventory', text: 'Locations, stock movements, moving-average and FIFO valuation, transfers and counts.' },
+  { path: 'counterbook/procurement', page: 'procurement', text: 'Requisition, quotation, purchase order, goods receipt and the 3-way-matched bill.' },
+  { path: 'counterbook/budget', page: 'budget', text: 'Budgets, commitments held in the ledger, actuals and threshold alerts.' },
+  { path: 'counterbook/party', page: 'party', text: 'Customers, suppliers and other parties, with contacts and addresses.' },
+  { path: 'counterbook/item', page: 'item', text: 'Items, categories, units of measure and price history.' },
+  { path: 'counterbook/client', page: 'client', text: 'A typed client for every endpoint, with no runtime dependencies, for browsers and services.' },
+];
+---
+
+<section class="section" id="packages">
+  <div class="container">
+    <div class="section-head split">
+      <div>
+        <p class="eyebrow">What's inside</p>
+        <h2 class="section-title">One install. Ten modules. Load only what you use.</h2>
+      </div>
+      <p class="section-lede">
+        <code>counterbook</code> brings every part at one matching version. Import each from its own
+        path, and register only what you need in <code>createCore</code>. For tests,
+        <code>counterbook/test-utils</code> gives each file its own PostgreSQL database and test actors.
+      </p>
+    </div>
+
+    <div class="grid">
+      {
+        packages.map((p) => (
+          <a href={docs(`/packages/${p.page}`)} class="pkg">
+            <code class="path">
+              <span class="scope">{p.path.includes('/') ? 'counterbook/' : ''}</span>
+              {p.path.includes('/') ? p.path.split('/')[1] : p.path}
+            </code>
+            <p>{p.text}</p>
+            <Icon name="arrow" class="go" />
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px 64px;
+    align-items: end;
+  }
+  .split .section-title {
+    margin-bottom: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--border);
+    gap: 1px;
+  }
+  .pkg {
+    position: relative;
+    display: block;
+    padding: 22px 56px 22px 24px;
+    background: var(--bg-raised);
+    transition: background 0.15s ease;
+  }
+  .pkg:hover {
+    background: var(--surface);
+  }
+  .path {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 15px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .scope {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .pkg p {
+    margin: 6px 0 0;
+    color: var(--text-2);
+    font-size: 14.5px;
+  }
+  .pkg :global(.go) {
+    position: absolute;
+    right: 22px;
+    top: 24px;
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+    transition:
+      transform 0.15s ease,
+      color 0.15s ease;
+  }
+  .pkg:hover :global(.go) {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+  @media (max-width: 860px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

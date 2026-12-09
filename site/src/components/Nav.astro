@@ -1,0 +1,202 @@
+---
+import { docs, REPO_URL } from '../config';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+
+const links = [
+  { href: '#features', text: 'Features' },
+  { href: '#packages', text: 'Packages' },
+  { href: '#compare', text: 'Why' },
+  { href: '#roadmap', text: 'Roadmap' },
+  { href: '#faq', text: 'FAQ' },
+];
+---
+
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="/" class="brand" aria-label="Counter Book home"><Logo /></a>
+    <nav aria-label="Sections" class="sections">
+      {links.map((link) => <a href={link.href}>{link.text}</a>)}
+    </nav>
+    <div class="actions">
+      <a href={docs('/guides/getting-started')} class="docs-link">Docs</a>
+      <button type="button" class="icon-link theme-toggle" data-theme-toggle aria-label="Switch to light theme">
+        <Icon name="sun" class="i-sun" />
+        <Icon name="moon" class="i-moon" />
+      </button>
+      <a href={REPO_URL} class="icon-link" aria-label="Counter Book on GitHub">
+        <Icon name="github" />
+      </a>
+      <a href={docs('/guides/getting-started')} class="btn btn-primary btn-sm">Get started</a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--nav-bg);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .sections {
+    display: flex;
+    gap: 4px;
+    margin-left: 16px;
+  }
+  .sections a,
+  .docs-link {
+    font-size: 14.5px;
+    color: var(--text-2);
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition:
+      color 0.15s ease,
+      background 0.15s ease;
+  }
+  .sections a:hover,
+  .docs-link:hover {
+    color: var(--text);
+    background: var(--overlay-2);
+  }
+  .actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-link {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--text-2);
+  }
+  .theme-toggle {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .theme-toggle :global(svg) {
+    grid-area: 1 / 1;
+  }
+  /* Show the theme you would switch to. */
+  .theme-toggle :global(.i-moon) {
+    display: none;
+  }
+  :global([data-theme='light']) .theme-toggle :global(.i-sun) {
+    display: none;
+  }
+  :global([data-theme='light']) .theme-toggle :global(.i-moon) {
+    display: block;
+  }
+  /* The icon that appears spins and grows in. */
+  .theme-toggle[data-spin] :global(svg) {
+    animation: icon-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes icon-in {
+    from {
+      transform: rotate(-120deg) scale(0.3);
+      opacity: 0;
+    }
+    to {
+      transform: rotate(0) scale(1);
+      opacity: 1;
+    }
+  }
+  .icon-link:hover {
+    color: var(--text);
+    background: var(--overlay-2);
+  }
+  .icon-link :global(svg) {
+    width: 19px;
+    height: 19px;
+  }
+  .btn-sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  @media (max-width: 880px) {
+    .sections {
+      display: none;
+    }
+  }
+  @media (max-width: 420px) {
+    .docs-link {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const root = document.documentElement;
+  const label = () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    button?.setAttribute('aria-label', `Switch to ${next} theme`);
+  };
+  label();
+  const apply = (theme: string) => {
+    root.dataset.theme = theme;
+    label();
+  };
+  button?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('theme', next);
+
+    // Spin the new icon in (restart the animation on every click).
+    delete button.dataset.spin;
+    void button.offsetWidth;
+    button.dataset.spin = '';
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply(next);
+      return;
+    }
+    if (!('startViewTransition' in document)) {
+      // No View Transitions (older browsers): cross-fade the colours instead.
+      root.classList.add('theme-fading');
+      apply(next);
+      setTimeout(() => root.classList.remove('theme-fading'), 600);
+      return;
+    }
+
+    // A circle of the new theme grows out of the button until it covers the page.
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const transition = document.startViewTransition(() => apply(next));
+    void transition.ready.then(() => {
+      root.animate(
+        {
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
+        },
+        {
+          duration: 700,
+          easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      );
+    });
+  });
+  // Follow the system setting until the visitor picks a theme.
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', (event) => {
+    if (localStorage.getItem('theme')) return;
+    root.dataset.theme = event.matches ? 'light' : 'dark';
+    label();
+  });
+</script>

@@ -1,0 +1,179 @@
+---
+import Icon from './Icon.astro';
+
+type Mark = 'yes' | 'no' | 'partial';
+interface Row {
+  label: string;
+  diy: [Mark, string];
+  erp: [Mark, string];
+  cb: [Mark, string];
+}
+
+const rows: Row[] = [
+  {
+    label: 'Where it runs',
+    diy: ['yes', 'In your app'],
+    erp: ['no', 'A separate system you integrate over its API'],
+    cb: ['yes', 'In your app, in your PostgreSQL'],
+  },
+  {
+    label: 'The UI',
+    diy: ['yes', 'Yours'],
+    erp: ['partial', 'Theirs, or you rebuild screens on their API'],
+    cb: ['yes', 'Yours'],
+  },
+  {
+    label: 'Double-entry correctness',
+    diy: ['no', 'You design postings, reversals, periods and reports'],
+    erp: ['yes', 'Mature'],
+    cb: ['yes', 'Balanced ledger, immutable postings, periods, reports'],
+  },
+  {
+    label: 'Commits with your data',
+    diy: ['yes', 'Same database'],
+    erp: ['no', 'Two databases, kept in sync'],
+    cb: ['yes', 'One database, one transaction'],
+  },
+  {
+    label: 'Multi-tenant isolation',
+    diy: ['no', 'You build and test it'],
+    erp: ['partial', 'Often one instance per company'],
+    cb: ['yes', 'Every row scoped; a suite checks every service'],
+  },
+  {
+    label: 'Typed for TypeScript',
+    diy: ['partial', 'As far as you take it'],
+    erp: ['no', 'Usually Python or Java with a REST API'],
+    cb: ['yes', 'Zod schemas and a typed client'],
+  },
+  {
+    label: 'Licence',
+    diy: ['yes', 'Yours'],
+    erp: ['partial', 'Varies: GPL, LGPL or commercial'],
+    cb: ['yes', 'MIT'],
+  },
+];
+---
+
+<section class="section" id="compare">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Why Counter Book</p>
+      <h2 class="section-title">Between rolling your own and adopting an ERP.</h2>
+      <p class="section-lede">
+        A homegrown <code>balance</code> column works until the first refund, the first audit or the
+        second warehouse. A full ERP brings the accounting, along with its UI, its database and its
+        way of doing things. Counter Book gives you the accounting core and leaves the product to you.
+      </p>
+    </div>
+
+    <div class="table-wrap card">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Criterion</span></th>
+            <th scope="col">Roll your own</th>
+            <th scope="col">Full ERP<span class="sub">e.g. Odoo, ERPNext</span></th>
+            <th scope="col" class="us">Counter Book</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                {[row.diy, row.erp, row.cb].map(([mark, text], i) => (
+                  <td class={i === 2 ? 'us' : undefined}>
+                    <span class={`mark ${mark}`}>
+                      {mark === 'yes' ? <Icon name="check" /> : mark === 'no' ? <Icon name="x" /> : <Icon name="minus" />}
+                      <span class="visually-hidden">{mark === 'yes' ? 'Yes' : mark === 'no' ? 'No' : 'Partly'}:</span>
+                    </span>
+                    {text}
+                  </td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .table-wrap {
+    position: relative; /* keeps the visually hidden labels inside the scroll box */
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  thead th {
+    font-weight: 600;
+    font-size: 14.5px;
+    padding-top: 22px;
+    padding-bottom: 18px;
+    color: var(--text);
+  }
+  .sub {
+    display: block;
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  tbody th {
+    font-weight: 500;
+    color: var(--text);
+    width: 22%;
+  }
+  td {
+    color: var(--text-2);
+    width: 26%;
+  }
+  .us {
+    background: var(--accent-tint);
+    color: var(--text);
+  }
+  thead .us {
+    color: var(--accent);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border-radius: 6px;
+    vertical-align: -4px;
+  }
+  .mark :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .yes {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .no {
+    color: var(--red);
+    background: var(--red-soft);
+  }
+  .partial {
+    color: var(--amber);
+    background: var(--amber-soft);
+  }
+</style>

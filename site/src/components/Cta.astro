@@ -1,0 +1,62 @@
+---
+import { docs, REPO_URL } from '../config';
+import CopyCommand from './CopyCommand.astro';
+import Icon from './Icon.astro';
+---
+
+<section class="section cta-section">
+  <div class="container">
+    <div class="cta card">
+      <div class="glow" aria-hidden="true"></div>
+      <h2>Put a real ledger under your app.</h2>
+      <p>Install it, register the plugins you need, and post your first balanced journal today.</p>
+      <div class="row">
+        <CopyCommand command="pnpm add counterbook" />
+        <a href={docs('/guides/getting-started')} class="btn btn-primary">Read the docs <Icon name="arrow" /></a>
+        <a href={REPO_URL} class="btn btn-ghost"><Icon name="github" /> GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(48px, 7vw, 88px) clamp(24px, 5vw, 64px);
+    text-align: center;
+    border-color: var(--accent-line);
+  }
+  .glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(50% 80% at 50% 0%, var(--glow), transparent 70%),
+      repeating-linear-gradient(180deg, transparent 0 31px, var(--overlay-2) 31px 32px);
+    pointer-events: none;
+  }
+  h2 {
+    position: relative;
+    margin: 0 auto 14px;
+    font-size: clamp(30px, 4.6vw, 52px);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    font-weight: 640;
+    max-width: 18ch;
+    text-wrap: balance;
+  }
+  p {
+    position: relative;
+    margin: 0 auto 32px;
+    color: var(--text-2);
+    font-size: 17.5px;
+    max-width: 52ch;
+  }
+  .row {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+</style>

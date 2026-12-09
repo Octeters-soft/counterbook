@@ -1,0 +1,354 @@
+/* SPDX-License-Identifier: MIT */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+:root {
+  color-scheme: dark;
+
+  --bg: #07090b;
+  --bg-raised: #0b0f12;
+  --surface: #0f1418;
+  --surface-2: #141b20;
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.14);
+
+  --text: #e9eef1;
+  --text-2: #b4c0c8;
+  --muted: #7d8b95;
+
+  --accent: #3ee6a0;
+  --accent-ink: #04140d;
+  --accent-soft: rgb(62 230 160 / 0.12);
+  --accent-line: rgb(62 230 160 / 0.35);
+  --blue: #7aa7ff;
+  --amber: #f5c86a;
+  --red: #ff7a85;
+  --red-soft: rgb(255 122 133 / 0.1);
+  --amber-soft: rgb(245 200 106 / 0.1);
+  --blue-line: rgb(122 167 255 / 0.35);
+  --accent-hover: #62f0b6;
+  --accent-tint: rgb(62 230 160 / 0.04);
+  --accent-gradient: linear-gradient(90deg, #3ee6a0 0%, #8ff5cb 50%, #7aa7ff 100%);
+
+  /* Washes over the page: hover fills, wells for code and commands, grid lines. */
+  --overlay-1: rgb(255 255 255 / 0.02);
+  --overlay-2: rgb(255 255 255 / 0.04);
+  --overlay-3: rgb(255 255 255 / 0.06);
+  --overlay-strong: rgb(255 255 255 / 0.28);
+  --well: rgb(0 0 0 / 0.3);
+  --grid-line: rgb(255 255 255 / 0.045);
+  --dot: rgb(255 255 255 / 0.12);
+  --glow: rgb(62 230 160 / 0.14);
+  --glow-2: rgb(122 167 255 / 0.08);
+  --nav-bg: rgb(7 9 11 / 0.72);
+  --window-bg: rgb(11 15 18 / 0.86);
+  --window-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.4), 0 40px 120px -30px rgb(62 230 160 / 0.18),
+    0 30px 80px -20px rgb(0 0 0 / 0.7);
+  --selection: rgb(62 230 160 / 0.3);
+
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --container: 1160px;
+  --gutter: clamp(20px, 4vw, 40px);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #fafaf8;
+  --bg-raised: #f4f5f2;
+  --surface: #ffffff;
+  --surface-2: #eff1ee;
+  --border: rgb(12 24 18 / 0.09);
+  --border-strong: rgb(12 24 18 / 0.16);
+
+  --text: #0b1310;
+  --text-2: #3c4945;
+  --muted: #66746f;
+
+  --accent: #0c9a63;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(12 154 99 / 0.1);
+  --accent-line: rgb(12 154 99 / 0.35);
+  --blue: #2f5fe0;
+  --amber: #a86b0c;
+  --red: #d23c4b;
+  --red-soft: rgb(210 60 75 / 0.09);
+  --amber-soft: rgb(168 107 12 / 0.1);
+  --blue-line: rgb(47 95 224 / 0.35);
+  --accent-hover: #0a8455;
+  --accent-tint: rgb(12 154 99 / 0.045);
+  --accent-gradient: linear-gradient(90deg, #0c9a63 0%, #10b97a 45%, #2f5fe0 100%);
+
+  --overlay-1: rgb(12 24 18 / 0.015);
+  --overlay-2: rgb(12 24 18 / 0.04);
+  --overlay-3: rgb(12 24 18 / 0.06);
+  --overlay-strong: rgb(12 24 18 / 0.3);
+  --well: rgb(12 40 28 / 0.035);
+  --grid-line: rgb(12 24 18 / 0.055);
+  --dot: rgb(12 24 18 / 0.14);
+  --glow: rgb(16 185 122 / 0.13);
+  --glow-2: rgb(47 95 224 / 0.07);
+  --nav-bg: rgb(250 250 248 / 0.8);
+  --window-bg: rgb(255 255 255 / 0.92);
+  --window-shadow:
+    0 0 0 1px rgb(12 24 18 / 0.03), 0 40px 120px -40px rgb(12 154 99 / 0.25),
+    0 24px 60px -30px rgb(12 24 18 / 0.25);
+  --selection: rgb(12 154 99 / 0.2);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Theme switch: the button draws its own reveal, so turn off the default cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Fallback for browsers without View Transitions. */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease,
+    color 0.5s ease,
+    fill 0.5s ease,
+    stroke 0.5s ease !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+:not(pre) > code {
+  font-size: 0.88em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+::selection {
+  background: var(--selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Sections */
+
+.section {
+  padding-block: clamp(72px, 10vw, 128px);
+  position: relative;
+}
+
+.section + .section {
+  border-top: 1px solid var(--border);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 16px;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: var(--accent-line);
+}
+
+.section-title {
+  font-size: clamp(30px, 4.2vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 620;
+  margin: 0 0 18px;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.section-lede {
+  font-size: clamp(16px, 1.6vw, 18.5px);
+  color: var(--text-2);
+  max-width: 62ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.section-head {
+  margin-bottom: clamp(40px, 6vw, 64px);
+}
+
+/* Buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 550;
+  border: 1px solid transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--overlay-1);
+}
+
+.btn-ghost:hover {
+  border-color: var(--overlay-strong);
+  background: var(--overlay-2);
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Cards */
+
+.card {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-raised) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Code (Astro's <Code> renders Shiki output) */
+
+.astro-code {
+  margin: 0;
+  padding: 20px 22px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.7;
+  background: transparent !important;
+  tab-size: 2;
+}
+
+/* Code blocks carry both palettes (Shiki dual themes); the page theme picks one. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-dark);
+}
+
+[data-theme='light'] .astro-code,
+[data-theme='light'] .astro-code span {
+  color: var(--shiki-light);
+}
+
+@media (max-width: 620px) {
+  .astro-code {
+    font-size: 12.5px;
+    padding: 16px;
+  }
+}
+
+.astro-code code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}

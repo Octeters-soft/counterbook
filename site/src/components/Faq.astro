@@ -1,0 +1,150 @@
+---
+import { docs, REPO_URL } from '../config';
+
+const faqs = [
+  {
+    q: 'Is it ready for production?',
+    a: `It is an early <code>0.x</code> release. The rules that matter (balanced postings, immutability, tenant isolation) are enforced and tested against a real PostgreSQL, but a minor version may still break your code. Pin the exact version and read the changelog before you upgrade.`,
+  },
+  {
+    q: 'Does it come with a UI?',
+    a: `No, on purpose. Counter Book is headless: typed services, HTTP routes, events and Zod schemas. You build the screens your product needs, and <code>counterbook/client</code> gives you a typed client to build them with.`,
+  },
+  {
+    q: 'What do I need to run it?',
+    a: `Node.js 22 or later and PostgreSQL 16 or later, through Drizzle ORM. Every package ships its own migrations; apply them with <code>core.migrate()</code> or the <code>counterbook migrate</code> CLI.`,
+  },
+  {
+    q: 'Which frameworks does it work with?',
+    a: `Anything that handles a fetch <code>Request</code> and returns a <code>Response</code>: Hono, Next.js route handlers, Bun and more. You can also skip HTTP and call <code>core.api</code> directly from your server code.`,
+  },
+  {
+    q: 'Can I keep my own authentication?',
+    a: `Yes. Your login decides who is calling (a JWT, a session cookie, a proxy header) through <code>simpleIdentity</code>. If you already use better-auth, its organizations and members become Counter Book's. Other systems can call with API keys.`,
+  },
+  {
+    q: 'Does it handle multiple currencies?',
+    a: `In <code>0.x</code> each organization has one functional currency, and every amount still stores its currency. The data model leaves room for exchange rates and revaluation without breaking changes.`,
+  },
+  {
+    q: 'What about tax rules and charts of accounts for my country?',
+    a: `They come from country packs, not the core. A pack applies a chart of accounts in one call and can add its own rules. The repository has an <a href="${REPO_URL}/tree/main/examples/country-pack-example">example pack</a>.`,
+  },
+  {
+    q: 'Can I add modules for my industry?',
+    a: `Yes. Your features are plugins with the same contract as the built-in ones: their own tables, services, routes and events, plus extension points into the rest. Read <a href="${docs('/guides/plugins')}">Which plugins to register</a> and the core package docs to start.`,
+  },
+  {
+    q: 'What is the licence?',
+    a: `MIT. Use it in commercial and closed-source products.`,
+  },
+];
+---
+
+<section class="section" id="faq">
+  <div class="container faq">
+    <div class="section-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 class="section-title">Questions, answered.</h2>
+      <p class="section-lede">
+        Something missing? <a href={`${REPO_URL}/issues`} class="link">Open an issue</a> on GitHub.
+      </p>
+    </div>
+    <div class="list">
+      {
+        faqs.map((f) => (
+          <details>
+            <summary>
+              <span>{f.q}</span>
+              <span class="plus" aria-hidden="true" />
+            </summary>
+            <p set:html={f.a} />
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    gap: 48px;
+  }
+  .faq .section-head {
+    margin: 0;
+    position: sticky;
+    top: 104px;
+    align-self: start;
+  }
+  .link,
+  .list :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-line);
+    text-underline-offset: 3px;
+  }
+  .list {
+    border-top: 1px solid var(--border);
+  }
+  details {
+    border-bottom: 1px solid var(--border);
+  }
+  summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    cursor: pointer;
+    font-size: 16.5px;
+    font-weight: 540;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    color: var(--accent);
+  }
+  .plus {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .plus::before,
+  .plus::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 14px;
+    height: 1.8px;
+    border-radius: 2px;
+    background: var(--muted);
+    transition: transform 0.2s ease;
+  }
+  .plus::after {
+    transform: rotate(90deg);
+  }
+  details[open] .plus::after {
+    transform: rotate(0deg);
+  }
+  details p {
+    margin: -4px 0 22px;
+    color: var(--text-2);
+    font-size: 15.5px;
+    max-width: 64ch;
+  }
+  @media (max-width: 900px) {
+    .faq {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .faq .section-head {
+      position: static;
+    }
+  }
+</style>

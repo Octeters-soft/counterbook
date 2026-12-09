@@ -5,7 +5,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const exts = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs']);
-const skipDirs = new Set(['node_modules', 'dist', 'coverage', '.nx', '.git', '.snippets', 'cache']);
+const skipDirs = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.nx',
+  '.git',
+  '.snippets',
+  'cache',
+  '.astro',
+]);
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

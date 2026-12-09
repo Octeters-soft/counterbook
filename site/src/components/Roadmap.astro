@@ -1,0 +1,155 @@
+---
+import { CHANGELOG_URL, VERSION } from '../config';
+import Icon from './Icon.astro';
+
+const columns = [
+  {
+    key: 'shipped',
+    title: 'Shipped',
+    tag: `v${VERSION}`,
+    items: [
+      'Core: plugins, transactions, events, migrations, HTTP',
+      'Ledger, accounting, party and item',
+      'Inventory, budget and procurement',
+      'Access control, scopes and API keys',
+      'Approvals and PII encryption',
+      'Typed client, test utilities and CLI',
+    ],
+  },
+  {
+    key: 'next',
+    title: 'Next',
+    tag: 'planned',
+    items: [
+      'Fixed assets: register, depreciation posted to the ledger, maintenance, disposal',
+      'HR',
+      'Payroll',
+      'Exchange rates and revaluation, without breaking changes',
+    ],
+  },
+  {
+    key: 'out',
+    title: 'Out of scope, by design',
+    tag: 'yours',
+    items: [
+      'A UI: you build it, with the typed client',
+      'Sales orders: build your flow on generic invoices and stock issues',
+      'Multi-company consolidation: one organization is one company',
+      'Country rules in the core: they come from country packs',
+    ],
+  },
+];
+---
+
+<section class="section" id="roadmap">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Roadmap</p>
+      <h2 class="section-title">What's here, what's next, and what never will be.</h2>
+      <p class="section-lede">
+        Counter Book is in <code>0.x</code>: a minor version may break your code. Pin the exact
+        version, read the <a href={CHANGELOG_URL} class="link">changelog</a> before upgrading, and
+        run the migrations after.
+      </p>
+    </div>
+
+    <div class="cols">
+      {
+        columns.map((col) => (
+          <div class={`card col ${col.key}`}>
+            <div class="col-head">
+              <h3>{col.title}</h3>
+              <span class="tag">{col.tag}</span>
+            </div>
+            <ul>
+              {col.items.map((item) => (
+                <li>
+                  <Icon name={col.key === 'shipped' ? 'check' : col.key === 'next' ? 'arrow' : 'minus'} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-line);
+    text-underline-offset: 3px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .col {
+    padding: 24px;
+  }
+  .col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+  }
+  .shipped .tag {
+    color: var(--accent);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+  .next .tag {
+    color: var(--blue);
+    border-color: var(--blue-line);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 9px 0;
+    font-size: 14.5px;
+    color: var(--text-2);
+  }
+  li :global(svg) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .shipped li :global(svg) {
+    color: var(--accent);
+  }
+  .next li :global(svg) {
+    color: var(--blue);
+  }
+  @media (max-width: 900px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

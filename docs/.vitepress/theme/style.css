@@ -1,0 +1,337 @@
+/* SPDX-License-Identifier: MIT */
+/* The docs use the landing page's palette and type (site/src/styles/global.css). */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+:root {
+  --vp-font-family-base:
+    'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --vp-font-family-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Light */
+  --vp-c-bg: #fafaf8;
+  --vp-c-bg-alt: #f4f5f2;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #eff1ee;
+
+  --vp-c-border: rgb(12 24 18 / 0.16);
+  --vp-c-divider: rgb(12 24 18 / 0.09);
+  --vp-c-gutter: rgb(12 24 18 / 0.09);
+
+  --vp-c-text-1: #0b1310;
+  --vp-c-text-2: #3c4945;
+  --vp-c-text-3: #66746f;
+
+  /* brand-1 is link text, so it is a shade darker than the landing accent for contrast on white. */
+  --vp-c-brand-1: #087a4e;
+  --vp-c-brand-2: #0a8455;
+  --vp-c-brand-3: #0c9a63;
+  --vp-c-brand-soft: rgb(12 154 99 / 0.1);
+
+  --vp-c-default-soft: rgb(12 24 18 / 0.05);
+
+  --vp-c-green-1: #087a4e;
+  --vp-c-green-2: #0a8455;
+  --vp-c-green-3: #0c9a63;
+  --vp-c-green-soft: rgb(12 154 99 / 0.1);
+  --vp-c-indigo-1: #2f5fe0;
+  --vp-c-indigo-soft: rgb(47 95 224 / 0.1);
+  --vp-c-yellow-1: #8a5708;
+  --vp-c-yellow-soft: rgb(168 107 12 / 0.1);
+  --vp-c-red-1: #c0303f;
+  --vp-c-red-soft: rgb(210 60 75 / 0.09);
+
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-bg: var(--vp-c-brand-3);
+  --vp-button-brand-hover-bg: var(--vp-c-brand-2);
+  --vp-button-brand-active-bg: var(--vp-c-brand-1);
+
+  --vp-code-color: var(--vp-c-text-1);
+  --vp-code-bg: rgb(12 24 18 / 0.05);
+  --vp-code-block-bg: #ffffff;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(90deg, #0c9a63 0%, #10b97a 45%, #2f5fe0 100%);
+}
+
+.dark {
+  --vp-c-bg: #07090b;
+  --vp-c-bg-alt: #0b0f12;
+  --vp-c-bg-elv: #0f1418;
+  --vp-c-bg-soft: #0f1418;
+
+  --vp-c-border: rgb(255 255 255 / 0.14);
+  --vp-c-divider: rgb(255 255 255 / 0.08);
+  --vp-c-gutter: #000000;
+
+  --vp-c-text-1: #e9eef1;
+  --vp-c-text-2: #b4c0c8;
+  --vp-c-text-3: #7d8b95;
+
+  --vp-c-brand-1: #3ee6a0;
+  --vp-c-brand-2: #62f0b6;
+  --vp-c-brand-3: #3ee6a0;
+  --vp-c-brand-soft: rgb(62 230 160 / 0.14);
+
+  --vp-c-default-soft: rgb(255 255 255 / 0.06);
+
+  --vp-c-green-1: #3ee6a0;
+  --vp-c-green-2: #62f0b6;
+  --vp-c-green-3: #3ee6a0;
+  --vp-c-green-soft: rgb(62 230 160 / 0.14);
+  --vp-c-indigo-1: #7aa7ff;
+  --vp-c-indigo-soft: rgb(122 167 255 / 0.14);
+  --vp-c-yellow-1: #f5c86a;
+  --vp-c-yellow-soft: rgb(245 200 106 / 0.12);
+  --vp-c-red-1: #ff7a85;
+  --vp-c-red-soft: rgb(255 122 133 / 0.12);
+
+  --vp-button-brand-text: #04140d;
+  --vp-button-brand-hover-text: #04140d;
+  --vp-button-brand-active-text: #04140d;
+
+  --vp-code-bg: #141b20;
+  --vp-code-block-bg: #0b0f12;
+
+  --vp-home-hero-name-background: linear-gradient(90deg, #3ee6a0 0%, #8ff5cb 50%, #7aa7ff 100%);
+}
+
+/* Inline code and code blocks get the landing page's thin border. */
+.vp-doc :not(pre, h1, h2, h3, h4, h5, h6) > code {
+  border: 1px solid var(--vp-c-divider);
+  padding: 2px 6px;
+}
+
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+/* A soft wash in the top bar, as on the landing page. */
+.VPNavBar:not(.home.top) .content-body,
+.VPNavBar.has-sidebar .content-body {
+  background: color-mix(in srgb, var(--vp-c-bg) 78%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+}
+
+.VPNavBarTitle .title {
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--vp-c-brand-soft);
+}
+
+/* Theme switch: the toggle draws a circular reveal itself (see theme/index.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Search (VitePress local search). Its styles are scoped, so these selectors carry one extra
+ * class to win. Rows are quiet; the selected row gets a tint and an accent bar; matches are tinted,
+ * not filled.
+ * ------------------------------------------------------------------------------------------- */
+
+:root {
+  --vp-local-search-bg: var(--vp-c-bg-elv);
+  --vp-local-search-result-bg: var(--vp-c-bg-elv);
+  --vp-local-search-result-border: transparent;
+  --vp-local-search-result-selected-bg: var(--vp-c-default-soft);
+  --vp-local-search-result-selected-border: transparent;
+  --vp-local-search-highlight-bg: var(--vp-c-brand-soft);
+  --vp-local-search-highlight-text: var(--vp-c-brand-1);
+  --cb-search-backdrop: rgb(12 24 18 / 0.28);
+  --cb-search-shadow: 0 24px 80px -20px rgb(12 24 18 / 0.35), 0 0 0 1px rgb(12 24 18 / 0.04);
+}
+
+.dark {
+  --cb-search-backdrop: rgb(0 0 0 / 0.62);
+  --cb-search-shadow: 0 30px 100px -20px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+.VPLocalSearchBox .backdrop {
+  background: var(--cb-search-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.VPLocalSearchBox .shell {
+  width: min(100vw - 48px, 760px);
+  margin-top: 88px;
+  padding: 0 0 10px;
+  gap: 0;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 16px;
+  box-shadow: var(--cb-search-shadow);
+  overflow: hidden;
+}
+
+/* The input: a header row with a divider, not a boxed field. */
+.VPLocalSearchBox .shell .search-bar {
+  height: 58px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  border-radius: 0;
+}
+
+.VPLocalSearchBox .shell .search-bar:focus-within {
+  border-bottom-color: var(--vp-c-divider);
+}
+
+.VPLocalSearchBox .shell .search-icon {
+  color: var(--vp-c-text-3);
+}
+
+.VPLocalSearchBox .shell .search-input {
+  font-size: 16px;
+  color: var(--vp-c-text-1);
+}
+
+.VPLocalSearchBox .shell .search-input::placeholder {
+  color: var(--vp-c-text-3);
+}
+
+.VPLocalSearchBox .shell .search-actions button {
+  border-radius: 8px;
+  color: var(--vp-c-text-3);
+}
+
+.VPLocalSearchBox .shell .search-actions button:not([disabled]):hover {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-default-soft);
+}
+
+.VPLocalSearchBox .shell .toggle-layout-button.detailed-list {
+  color: var(--vp-c-brand-1);
+}
+
+/* Results */
+
+.VPLocalSearchBox .shell .results {
+  gap: 2px;
+  padding: 8px;
+}
+
+.VPLocalSearchBox .results .result {
+  position: relative;
+  border: 0;
+  border-radius: 10px;
+  line-height: 1.4;
+  transition: background-color 0.12s ease;
+}
+
+.VPLocalSearchBox .results .result > div {
+  margin: 10px 14px;
+}
+
+.VPLocalSearchBox .results .result:hover {
+  background: var(--vp-c-default-soft);
+}
+
+.VPLocalSearchBox .results .result.selected {
+  background: var(--vp-local-search-result-selected-bg);
+}
+
+.VPLocalSearchBox .results .result.selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--vp-c-brand-1);
+}
+
+/* Breadcrumb: parents small and muted, the page or heading itself in full colour. */
+.VPLocalSearchBox .results .titles {
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 13.5px;
+  color: var(--vp-c-text-3);
+}
+
+.VPLocalSearchBox .results .title {
+  gap: 6px;
+}
+
+.VPLocalSearchBox .results .title.main {
+  font-size: 14.5px;
+  font-weight: 540;
+  color: var(--vp-c-text-1);
+}
+
+.VPLocalSearchBox .results .title .local-search-icon {
+  font-size: 13px;
+  opacity: 0.45;
+}
+
+.VPLocalSearchBox .results .title-icon {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+  opacity: 0.7;
+}
+
+.VPLocalSearchBox .results .result.selected .titles {
+  color: var(--vp-c-text-2) !important;
+}
+
+.VPLocalSearchBox .results .result.selected .title.main,
+.VPLocalSearchBox .results .result.selected .title-icon {
+  color: var(--vp-c-brand-1) !important;
+}
+
+.VPLocalSearchBox .results .titles mark,
+.VPLocalSearchBox .results .excerpt mark {
+  background: var(--vp-local-search-highlight-bg);
+  color: var(--vp-local-search-highlight-text);
+  border-radius: 3px;
+  padding: 0 1px;
+  font-weight: 600;
+}
+
+.VPLocalSearchBox .results .excerpt {
+  opacity: 0.65;
+  margin-top: 6px;
+}
+
+.VPLocalSearchBox .shell .no-results {
+  padding: 40px 16px;
+  color: var(--vp-c-text-3);
+}
+
+/* Footer hints */
+
+.VPLocalSearchBox .shell .search-keyboard-shortcuts {
+  padding: 10px 16px 0;
+  border-top: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-3);
+  opacity: 1;
+  gap: 18px;
+}
+
+.VPLocalSearchBox .shell .search-keyboard-shortcuts kbd {
+  font-family: var(--vp-font-family-mono);
+  background: var(--vp-c-default-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--vp-c-text-2);
+}
+
+@media (max-width: 767px) {
+  .VPLocalSearchBox .shell {
+    width: 100vw;
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}

@@ -9,3 +9,5 @@ docs/.vitepress/cache
 docs/.vitepress/dist
 docs/reference/api
 packages/counterbook/pkg
+site/.astro
+site/dist

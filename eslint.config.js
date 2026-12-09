@@ -16,6 +16,7 @@ export default defineConfig(
       'docs/reference/api/**',
       '**/.nx/**',
       '**/migrations/**',
+      'site/.astro/**',
     ],
   },
   js.configs.recommended,

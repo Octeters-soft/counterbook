@@ -64,6 +64,12 @@ export default defineConfig({
   title: 'Counter Book',
   description: 'Headless business-core plugins for TypeScript',
   base: process.env.DOCS_BASE ?? '/',
+  head: [
+    [
+      'link',
+      { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}favicon.svg` },
+    ],
+  ],
   cleanUrls: true,
   lastUpdated: false,
   srcExclude: ['node_modules/**', 'scripts/**', 'snippets/**', '.snippets/**'],
@@ -73,6 +79,8 @@ export default defineConfig({
     'reference/README.md': 'reference/index.md',
   },
   markdown: {
+    // The landing page's code colours.
+    theme: { light: 'vitesse-light', dark: 'vitesse-dark' },
     config(md) {
       md.core.ruler.push('repository-links', (state) => {
         const page = (state.env as { relativePath?: string }).relativePath ?? '';
@@ -87,6 +95,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: '' },
     nav: [
       { text: 'Guides', link: '/guides/installing' },
       { text: 'Packages', link: '/packages/counterbook' },

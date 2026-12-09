@@ -1,0 +1,94 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  command: string;
+}
+const { command } = Astro.props;
+---
+
+<div class="copy">
+  <span class="prompt" aria-hidden="true">$</span>
+  <code>{command}</code>
+  <button type="button" data-copy={command} aria-label={`Copy “${command}”`}>
+    <Icon name="copy" class="i-copy" />
+    <Icon name="check" class="i-check" />
+  </button>
+</div>
+
+<style>
+  .copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 6px 6px 16px;
+    text-align: left;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--well);
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  .prompt {
+    color: var(--accent);
+    user-select: none;
+  }
+  code {
+    color: var(--text);
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+  }
+  button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--text);
+    background: var(--overlay-3);
+  }
+  button :global(svg) {
+    width: 16px;
+    height: 16px;
+    grid-area: 1 / 1;
+  }
+  button :global(.i-check) {
+    opacity: 0;
+    color: var(--accent);
+  }
+  button[data-copied] :global(.i-copy) {
+    opacity: 0;
+  }
+  button[data-copied] :global(.i-check) {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    button.addEventListener('click', () => {
+      navigator.clipboard.writeText(button.dataset.copy ?? '').then(
+        () => {
+          button.dataset.copied = '';
+          setTimeout(() => delete button.dataset.copied, 1600);
+        },
+        () => {
+          // No clipboard access (an embedded frame, an old browser): select it for Cmd/Ctrl+C.
+          const code = button.parentElement?.querySelector('code');
+          if (code) getSelection()?.selectAllChildren(code);
+        },
+      );
+    });
+  }
+</script>

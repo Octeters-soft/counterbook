@@ -1,0 +1,41 @@
+---
+// The mark is a T-account: a debit side and a credit side that balance.
+interface Props {
+  size?: number;
+  wordmark?: boolean;
+}
+const { size = 28, wordmark = true } = Astro.props;
+---
+
+<span class="logo">
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect class="tile" x="0.5" y="0.5" width="31" height="31" rx="8.5"></rect>
+    <path class="t" d="M7 10.5h18M16 10.5V25" stroke-width="2.2" stroke-linecap="round"></path>
+    <path class="lines" d="M8.5 16.5h4.5M8.5 21h4.5M19 16.5h4.5M19 21h4.5" stroke-width="1.8" stroke-linecap="round"></path>
+  </svg>
+  {wordmark && <span class="wordmark">Counter Book</span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tile {
+    fill: var(--surface);
+    stroke: var(--border-strong);
+  }
+  .t {
+    stroke: var(--accent);
+  }
+  .lines {
+    stroke: var(--text);
+    opacity: 0.85;
+  }
+  .wordmark {
+    font-weight: 640;
+    font-size: 16.5px;
+    letter-spacing: -0.02em;
+  }
+</style>

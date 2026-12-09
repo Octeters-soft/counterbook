@@ -1,0 +1,270 @@
+---
+import { Code } from 'astro:components';
+import { docs } from '../config';
+import CopyCommand from './CopyCommand.astro';
+import Icon from './Icon.astro';
+
+const mounts = [
+  {
+    id: 'hono',
+    label: 'Hono',
+    code: `app.all('/api/*', (c) => core.handler(c.req.raw));`,
+  },
+  {
+    id: 'next',
+    label: 'Next.js',
+    code: `// app/api/[...path]/route.ts
+const handler = (request: Request) => core.handler(request);
+export {
+  handler as GET,
+  handler as POST,
+  handler as PUT,
+  handler as PATCH,
+  handler as DELETE,
+};`,
+  },
+  {
+    id: 'bun',
+    label: 'Bun',
+    code: `Bun.serve({ fetch: (request) => core.handler(request) });`,
+  },
+  {
+    id: 'client',
+    label: 'Typed client',
+    code: `import { createClient } from 'counterbook/client';
+import { accountingClient } from 'counterbook/accounting/client';
+
+const api = createClient({ baseURL: '/api', plugins: [accountingClient()] });
+const accounts = await api.accounting.listAccounts({ type: 'asset' });`,
+  },
+];
+
+const compose = `export const core = createCore({
+  database: drizzleAdapter(drizzle({ client: pool })),
+  plugins: [platform({ identity }), ledger(), party(), accounting()],
+  http: {
+    basePath: '/api',
+    resolveCallContext: (request) => identity.resolveCallContext(request),
+  },
+});
+
+await core.migrate(); // every package ships its own migrations
+await core.start();   // delivers events after each commit`;
+---
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2 class="section-title">Install it like a library. Because it is one.</h2>
+      <p class="section-lede">
+        No second server, no sync jobs, no separate admin. Counter Book runs inside your process and
+        writes to your PostgreSQL, next to your own tables.
+      </p>
+    </div>
+
+    <ol class="steps">
+      <li class="card step">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <div>
+            <h3>Install</h3>
+            <p>One package, every module at one matching version. Node.js 22+ and PostgreSQL 16+.</p>
+          </div>
+        </div>
+        <div class="step-body center">
+          <CopyCommand command="pnpm add counterbook drizzle-orm pg" />
+        </div>
+      </li>
+
+      <li class="card step">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <div>
+            <h3>Compose and migrate</h3>
+            <p>Register only the plugins you need. The rest is installed but never loaded.</p>
+          </div>
+        </div>
+        <div class="step-body code">
+          <Code code={compose} lang="ts" themes={{ light: 'vitesse-light', dark: 'vitesse-dark' }} defaultColor={false} />
+        </div>
+      </li>
+
+      <li class="card step">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <div>
+            <h3>Mount it anywhere</h3>
+            <p>
+              <code>core.handler</code> is a fetch handler, so it fits any modern framework. Every
+              service gets a route.
+            </p>
+          </div>
+        </div>
+        <div class="step-body code tabs" data-tabs>
+          <div class="tablist" role="tablist" aria-label="Framework">
+            {
+              mounts.map((m, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${m.id}`}
+                  aria-controls={`panel-${m.id}`}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  tabindex={i === 0 ? 0 : -1}
+                >
+                  {m.label}
+                </button>
+              ))
+            }
+          </div>
+          {
+            mounts.map((m, i) => (
+              <div role="tabpanel" id={`panel-${m.id}`} aria-labelledby={`tab-${m.id}`} hidden={i !== 0}>
+                <Code code={m.code} lang="ts" themes={{ light: 'vitesse-light', dark: 'vitesse-dark' }} defaultColor={false} />
+              </div>
+            ))
+          }
+        </div>
+      </li>
+    </ol>
+
+    <a href={docs('/guides/getting-started')} class="more">
+      Read the getting started guide <Icon name="arrow" />
+    </a>
+  </div>
+</section>
+
+<style>
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    overflow: hidden;
+  }
+  .step-head {
+    display: flex;
+    gap: 18px;
+    padding: 28px;
+  }
+  .step-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  h3 {
+    margin: 3px 0 8px;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .step-head p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+  .step-body {
+    min-width: 0;
+    border-left: 1px solid var(--border);
+    background: var(--well);
+  }
+  .step-body.center {
+    display: flex;
+    align-items: center;
+    padding: 28px;
+  }
+  .tablist {
+    display: flex;
+    gap: 2px;
+    padding: 10px 12px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  [role='tab'] {
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 8px 12px 10px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+  }
+  [role='tab']:hover {
+    color: var(--text);
+  }
+  [role='tab'][aria-selected='true'] {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 28px;
+    color: var(--accent);
+    font-weight: 550;
+  }
+  .more :global(svg) {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s ease;
+  }
+  .more:hover :global(svg) {
+    transform: translateX(3px);
+  }
+  @media (max-width: 900px) {
+    .step {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .step-body {
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
+  }
+</style>
+
+<script>
+  for (const group of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = [...group.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement) => {
+      for (const t of tabs) {
+        const selected = t === tab;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !selected;
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        if (next) {
+          select(next);
+          next.focus();
+        }
+      });
+    });
+  }
+</script>
