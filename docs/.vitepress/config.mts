@@ -9,8 +9,8 @@ const REPOSITORY = 'https://github.com/Octeters-soft/counterbook';
 
 const SITE_URL =
   process.env.SITE_URL ??
-  (process.argv.includes('dev') ? 'http://localhost:4321' : 'https://brandbro.site');
-const DOCS_URL = process.env.DOCS_URL ?? 'https://docs.brandbro.site';
+  (process.argv.includes('dev') ? 'http://localhost:4321' : 'https://counterbook.octeters.com');
+const DOCS_URL = process.env.DOCS_URL ?? 'https://docs.counterbook.octeters.com';
 
 export function siteLink(href: string, page: string): string {
   if (/^[a-z]+:|^#|^\//i.test(href)) return href;
