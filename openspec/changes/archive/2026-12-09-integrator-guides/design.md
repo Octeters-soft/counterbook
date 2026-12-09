@@ -8,13 +8,13 @@ Guide `ts` fences are type-checked by `docs/scripts/check-snippets.mjs` against 
 
 Declared `dependsOn` today:
 
-| Plugin | Declares |
-| --- | --- |
-| ledger, party, item, platform | nothing |
-| accounting | ledger, party |
-| budget | ledger, accounting |
-| inventory | ledger, accounting, item |
-| procurement | ledger, accounting, party, item, inventory, budget |
+| Plugin                        | Declares                                           |
+| ----------------------------- | -------------------------------------------------- |
+| ledger, party, item, platform | nothing                                            |
+| accounting                    | ledger, party                                      |
+| budget                        | ledger, accounting                                 |
+| inventory                     | ledger, accounting, item                           |
+| procurement                   | ledger, accounting, party, item, inventory, budget |
 
 Accounting's party dependency means a core of platform, ledger, and accounting does not start.
 

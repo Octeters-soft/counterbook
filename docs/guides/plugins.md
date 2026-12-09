@@ -7,16 +7,16 @@ A plugin that depends on accounting also needs party, because accounting depends
 The table is that closure. The "Declares" column is the `dependsOn` on the plugin itself, which
 is the name in the error.
 
-| You want | Register | Declares | Closure you must also pass |
-| --- | --- | --- | --- |
-| Nothing but the ledger | `ledger()` | — | — |
-| Customers and suppliers | `party()` | — | — |
-| Products | `item()` | — | — |
-| Journals and reports | `accounting()` | ledger, party | — |
-| Budgets | `budget()` | ledger, accounting | party |
-| Stock | `inventory()` | ledger, accounting, item | party |
-| Purchase orders through bills | `procurement()` | ledger, accounting, party, item, inventory, budget | — |
-| Checked calls | `platform({ identity })` | — | — |
+| You want                      | Register                 | Declares                                           | Closure you must also pass |
+| ----------------------------- | ------------------------ | -------------------------------------------------- | -------------------------- |
+| Nothing but the ledger        | `ledger()`               | —                                                  | —                          |
+| Customers and suppliers       | `party()`                | —                                                  | —                          |
+| Products                      | `item()`                 | —                                                  | —                          |
+| Journals and reports          | `accounting()`           | ledger, party                                      | —                          |
+| Budgets                       | `budget()`               | ledger, accounting                                 | party                      |
+| Stock                         | `inventory()`            | ledger, accounting, item                           | party                      |
+| Purchase orders through bills | `procurement()`          | ledger, accounting, party, item, inventory, budget | —                          |
+| Checked calls                 | `platform({ identity })` | —                                                  | —                          |
 
 Platform, ledger, party, and item declare no plugin dependency. Platform is what checks calls.
 Without it, the host supplies an authorizer. A core with no authorizer also fails with
