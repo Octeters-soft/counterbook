@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { Conflict, defineService, Forbidden, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { and, count, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   accessOf,
@@ -9,9 +9,11 @@ import {
   clientMayHold,
   coveredBy,
   expand,
-  holdsAt,
   holdsEverywhere,
   loadScopes,
+  reachableScopes,
+  requireHeldFor,
+  requireNoEscalation as noEscalation,
   unknownPermissions,
 } from './access.js';
 import {
@@ -20,7 +22,6 @@ import {
   memberRemoved,
   ownershipTransferred,
   PlatformClientNotFound,
-  PlatformGrantEscalation,
   PlatformMemberInvalid,
   PlatformMembersExternal,
   PlatformNotMember,
@@ -100,30 +101,21 @@ export function platformServices(identity: IdentityProvider) {
     if (identity.id !== 'simple') throw new PlatformMembersExternal({ identity: identity.id });
   }
 
-  /**
-   * No escalation: a non-owner may hand out only permissions they hold
-   * organization-wide, or, for a grant at a scope, at that scope or above. Returns the
-   * permissions they lack.
-   */
-  async function missing(
+  const requireNoEscalation = (
     ctx: ServiceContext,
     permissions: readonly string[],
     ancestors?: ReadonlySet<string>,
-  ): Promise<string[]> {
-    const access = await accessOf(ctx, identity);
-    if (access === 'system' || access.owner) return [];
-    return expand(permissions, ctx.permissionCatalogue()).filter((p) =>
-      ancestors ? !holdsAt(access, p, ancestors) : !holdsEverywhere(access, p),
-    );
-  }
+  ) => noEscalation(ctx, identity, permissions, ancestors);
 
-  async function requireNoEscalation(
+  /** The scope's ancestors (itself included), or undefined for organization-wide. */
+  async function ancestorsOf(
     ctx: ServiceContext,
-    permissions: readonly string[],
-    ancestors?: ReadonlySet<string>,
-  ) {
-    const lacking = await missing(ctx, permissions, ancestors);
-    if (lacking.length) throw new PlatformGrantEscalation({ permissions: lacking });
+    scopeId: string | null,
+  ): Promise<ReadonlySet<string> | undefined> {
+    if (!scopeId) return undefined;
+    const target = (await loadScopes(ctx.tx, ctx.organizationId, [scopeId])).get(scopeId);
+    if (!target) throw new PlatformScopeNotFound({ scopeId });
+    return target.ancestors;
   }
 
   async function requireMember(ctx: ServiceContext, userId: string): Promise<boolean> {
@@ -179,6 +171,7 @@ export function platformServices(identity: IdentityProvider) {
       output: MemberOutput,
       permission: 'platform.member.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         requireSimple();
         const [done] = await ctx.tx
@@ -210,6 +203,7 @@ export function platformServices(identity: IdentityProvider) {
       output: z.object({ userId: z.string(), grants: z.number().int() }),
       permission: 'platform.member.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         requireSimple();
         const [row] = await ctx.tx
@@ -256,6 +250,7 @@ export function platformServices(identity: IdentityProvider) {
       output: MemberOutput,
       permission: 'platform.member.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         requireSimple();
         const rows = await ctx.tx
@@ -338,6 +333,7 @@ export function platformServices(identity: IdentityProvider) {
       output: RoleOutput,
       permission: 'platform.role.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         requireKnown(ctx, input.permissions);
         const [byKey] = await ctx.tx
@@ -390,6 +386,7 @@ export function platformServices(identity: IdentityProvider) {
       output: RoleOutput,
       permission: 'platform.role.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         const row = await loadRole(ctx, input.roleId, true);
         const next = input.permissions ? [...new Set(input.permissions)] : row.permissions;
@@ -431,6 +428,7 @@ export function platformServices(identity: IdentityProvider) {
       output: z.object({ ok: z.literal(true) }),
       permission: 'platform.role.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         const row = await loadRole(ctx, input.roleId, true);
         const [used] = await ctx.tx
@@ -474,6 +472,7 @@ export function platformServices(identity: IdentityProvider) {
       output: z.array(RoleOutput),
       permission: 'platform.role.manage',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         const templates = new Map(ctx.extensions(roleTemplatesPoint).map((t) => [t.key, t]));
         const out: Role[] = [];
@@ -547,6 +546,8 @@ export function platformServices(identity: IdentityProvider) {
           if (!target.active) throw new PlatformScopeInactive({ scopeId });
           ancestors = target.ancestors;
         }
+        // Grants are administered where they are: a branch admin grants only inside their branch.
+        await requireHeldFor(ctx, identity, 'platform.grant.manage', ancestors);
         const [existing] = await ctx.tx
           .select()
           .from(roleAssignment)
@@ -604,16 +605,21 @@ export function platformServices(identity: IdentityProvider) {
       permission: 'platform.grant.manage',
       kind: 'mutation',
       async handler(input, ctx) {
-        const [row] = await ctx.tx
-          .delete(roleAssignment)
-          .where(
-            and(
-              eq(roleAssignment.organizationId, ctx.organizationId),
-              eq(roleAssignment.id, input.grantId),
-            ),
-          )
-          .returning();
+        const where = and(
+          eq(roleAssignment.organizationId, ctx.organizationId),
+          eq(roleAssignment.id, input.grantId),
+        );
+        const [held] = await ctx.tx.select().from(roleAssignment).where(where).for('update');
         // Revoking twice is a no-op, so a retried revoke succeeds.
+        if (!held) return { ok: true as const };
+        // Only where the grant is; revoking needs no hold on the role, it only takes access away.
+        await requireHeldFor(
+          ctx,
+          identity,
+          'platform.grant.manage',
+          await ancestorsOf(ctx, held.scopeId),
+        );
+        const [row] = await ctx.tx.delete(roleAssignment).where(where).returning();
         if (row) {
           await ctx.audit({
             action: 'platform.grant.revoked',
@@ -691,6 +697,11 @@ export function platformServices(identity: IdentityProvider) {
       permission: 'platform.access.read',
       kind: 'query',
       async handler(input, ctx) {
+        // A scope-limited reader sees only the grants they could administer.
+        const access = await accessOf(ctx, identity);
+        const everything = access === 'system' || holdsEverywhere(access, 'platform.access.read');
+        const reach = everything ? 'all' : await reachableScopes(ctx, 'platform.grant.manage');
+        if (reach !== 'all' && reach.size === 0) return [];
         return ctx.tx
           .select({
             id: roleAssignment.id,
@@ -715,6 +726,7 @@ export function platformServices(identity: IdentityProvider) {
               input.clientId ? eq(roleAssignment.clientId, input.clientId) : undefined,
               input.roleId ? eq(roleAssignment.roleId, input.roleId) : undefined,
               input.scopeId ? eq(roleAssignment.scopeId, input.scopeId) : undefined,
+              reach === 'all' ? undefined : inArray(roleAssignment.scopeId, [...reach]),
             ),
           )
           .orderBy(roleAssignment.userId, role.key);

@@ -119,6 +119,8 @@ for (const file of files(out)) {
 const dependencies = {};
 const peerDependencies = { ...umbrella.peerDependencies };
 const peerDependenciesMeta = { ...umbrella.peerDependenciesMeta };
+// Peers a runtime part needs, such as the host's own drizzle-orm: required whatever test-utils says.
+const requiredPeers = new Set();
 function add(into, dep, range, from) {
   if (dep.startsWith(SCOPE)) return;
   if (into[dep] && into[dep] !== range) {
@@ -143,12 +145,19 @@ for (const name of included) {
     add(peerDependencies, dep, range, name);
     if (testOnly || manifest.peerDependenciesMeta?.[dep]?.optional) {
       peerDependenciesMeta[dep] = { optional: true };
-    }
+    } else requiredPeers.add(dep);
   }
 }
 
+// A peer a runtime part requires stays required, and is never also a dependency (test-utils lists
+// drizzle-orm as one).
+const withoutRequiredPeers = (o) =>
+  Object.fromEntries(Object.entries(o).filter(([dep]) => !requiredPeers.has(dep)));
+
 const withoutDependencies = (o) =>
-  Object.fromEntries(Object.entries(o).filter(([dep]) => !(dep in dependencies)));
+  Object.fromEntries(
+    Object.entries(o).filter(([dep]) => !(dep in dependencies) || requiredPeers.has(dep)),
+  );
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 const exportsMap = Object.fromEntries(
   Object.entries(umbrella.exports).filter(([key]) => key !== './cli'),
@@ -168,10 +177,10 @@ const manifest = {
   bin: { counterbook: './parts/core/dist/cli.js' },
   files: ['dist', 'parts', 'README.md', 'CHANGELOG.md', 'LICENSE'],
   engines: umbrella.engines,
-  dependencies: sorted(dependencies),
+  dependencies: sorted(withoutRequiredPeers(dependencies)),
   // A test-utils dependency that a runtime part also needs is a plain dependency, not a peer.
   peerDependencies: sorted(withoutDependencies(peerDependencies)),
-  peerDependenciesMeta: sorted(withoutDependencies(peerDependenciesMeta)),
+  peerDependenciesMeta: sorted(withoutRequiredPeers(withoutDependencies(peerDependenciesMeta))),
   publishConfig: umbrella.publishConfig,
 };
 writeFileSync(join(out, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);

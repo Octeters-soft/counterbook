@@ -7,7 +7,12 @@ import type {
   ServiceContext,
 } from '@counterbook/core';
 import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
-import { identityPoint, PlatformScopeInactive, PlatformScopeNotFound } from './model.js';
+import {
+  identityPoint,
+  PlatformGrantEscalation,
+  PlatformScopeInactive,
+  PlatformScopeNotFound,
+} from './model.js';
 import type { IdentityProvider, Membership } from './model.js';
 import { apiClient, role, roleAssignment, scope, scopeHierarchy } from './schema.js';
 
@@ -263,6 +268,8 @@ export function platformAuthorizer(identity: IdentityProvider): Authorizer {
       const access = await effectiveAccess(tx, identity, organizationId, principal);
       if (!access.member) return false;
       if (SELF_PERMISSIONS.has(permission)) return true;
+      // An organization-wide service: no scoped grant counts, whatever scopes the call names.
+      if (request.organizationWide === true) return holdsEverywhere(access, permission);
       if (request.scopes.length === 0) return holdsAnywhere(access, permission);
       // Every named scope must be the organization's, of the named type, and covered by a grant
       // there or above. A foreign or unknown scope answers NOT_FOUND, so its id is not confirmed.
@@ -293,7 +300,8 @@ export async function accessOf(
   return effectiveAccess(ctx.tx, identity, ctx.organizationId, principal);
 }
 
-function identityOf(ctx: ServiceContext): IdentityProvider | undefined {
+/** Platform's identity provider, or undefined when platform is not installed. */
+export function identityOf(ctx: ServiceContext): IdentityProvider | undefined {
   return ctx.extensions(identityPoint)[0];
 }
 
@@ -347,4 +355,50 @@ export async function reachableScopes(
       ),
     );
   return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * No escalation: a non-owner may hand out only permissions they hold organization-wide, or, for
+ * a grant at a scope, at that scope or above (`ancestors`). Returns the permissions they lack.
+ */
+export async function missingPermissions(
+  ctx: ServiceContext,
+  identity: IdentityProvider,
+  permissions: readonly string[],
+  ancestors?: ReadonlySet<string>,
+): Promise<string[]> {
+  const access = await accessOf(ctx, identity);
+  if (access === 'system' || access.owner) return [];
+  return expand(permissions, ctx.permissionCatalogue()).filter((p) =>
+    ancestors ? !holdsAt(access, p, ancestors) : !holdsEverywhere(access, p),
+  );
+}
+
+/** Refuses with `PLATFORM_GRANT_ESCALATION` when the caller lacks any of `permissions` there. */
+export async function requireNoEscalation(
+  ctx: ServiceContext,
+  identity: IdentityProvider,
+  permissions: readonly string[],
+  ancestors?: ReadonlySet<string>,
+): Promise<void> {
+  const lacking = await missingPermissions(ctx, identity, permissions, ancestors);
+  if (lacking.length) throw new PlatformGrantEscalation({ permissions: lacking });
+}
+
+/**
+ * Refuses with `FORBIDDEN` unless the caller holds `permission` where a grant is: organization-wide
+ * for an organization-wide grant (`ancestors` undefined), else at the grant's scope or above.
+ */
+export async function requireHeldFor(
+  ctx: ServiceContext,
+  identity: IdentityProvider,
+  permission: string,
+  ancestors: ReadonlySet<string> | undefined,
+): Promise<void> {
+  const access = await accessOf(ctx, identity);
+  if (access === 'system') return;
+  const held = ancestors
+    ? holdsAt(access, permission, ancestors)
+    : holdsEverywhere(access, permission);
+  if (!held) throw new Forbidden({ permission, service: ctx.service });
 }

@@ -20,9 +20,19 @@ export default async function setup(project: ProvideTarget): Promise<() => Promi
     project.provide('counterbookDatabaseUrl', existing);
     return async () => {};
   }
-  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(POSTGRES_IMAGE)
-    .withCommand(['postgres', '-c', 'max_connections=500', '-c', 'fsync=off'])
-    .start();
+  let container: StartedPostgreSqlContainer;
+  try {
+    container = await new PostgreSqlContainer(POSTGRES_IMAGE)
+      .withCommand(['postgres', '-c', 'max_connections=500', '-c', 'fsync=off'])
+      .start();
+  } catch (err) {
+    throw new Error(
+      'The tests could not start PostgreSQL in Docker. Start Docker (Docker Desktop, Colima or ' +
+        'OrbStack), or point the tests at a PostgreSQL 16+ server you already run: ' +
+        'COUNTERBOOK_TEST_DATABASE_URL=postgres://user@localhost:5432/postgres pnpm test',
+      { cause: err },
+    );
+  }
   project.provide('counterbookDatabaseUrl', container.getConnectionUri());
   return async () => {
     await container.stop();

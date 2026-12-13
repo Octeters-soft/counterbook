@@ -152,29 +152,46 @@ export const approvalPredicatesPoint = extensionPoint<ApprovalConditionPredicate
 
 export const ApprovalNoApprover = defineError<{ stage: number; step: number }>(
   'APPROVAL_NO_APPROVER',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'No one can approve step {step} of stage {stage}; check the approval rule or add approvers.',
+  },
 );
 export const ApprovalRuleInvalid = defineError<{ reason: string }>('APPROVAL_RULE_INVALID', {
   status: 422,
+  message: 'This approval rule, delegation or action is not valid: {reason}.',
 });
 export const ApprovalPending = defineError<{
   documentType: string;
   documentId: string;
   requestId: string;
-}>('APPROVAL_PENDING', { status: 409 });
+}>('APPROVAL_PENDING', {
+  status: 409,
+  message:
+    '{documentType} {documentId} is waiting for approval (request {requestId}); wait for it to be decided.',
+});
 export const ApprovalNotAssignee = defineError<{ taskId: string }>('APPROVAL_NOT_ASSIGNEE', {
   status: 403,
+  message: 'Approval task {taskId} is not assigned to you.',
 });
 export const ApprovalTaskClosed = defineError<{ taskId: string; status: string }>(
   'APPROVAL_TASK_CLOSED',
-  { status: 409 },
+  {
+    status: 409,
+    message: 'Approval task {taskId} is already {status} and can no longer be acted on.',
+  },
 );
 export const ApprovalRequestClosed = defineError<{ requestId: string; status: string }>(
   'APPROVAL_REQUEST_CLOSED',
-  { status: 409 },
+  {
+    status: 409,
+    message: 'Approval request {requestId} is already {status} and can no longer be acted on.',
+  },
 );
 export const ApprovalNotFound = defineError<{ id: string }>('APPROVAL_NOT_FOUND', {
   status: 404,
+  message: 'Approval {id} was not found.',
 });
 
 export const approvalRequested = defineEvent({

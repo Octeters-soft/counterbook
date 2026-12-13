@@ -1,47 +1,65 @@
 // SPDX-License-Identifier: MIT
+import { MAX_AMOUNT } from '@counterbook/core/money';
 import { defineError, defineEvent, extensionPoint } from '@counterbook/core';
 import type { AnySchema, ServiceContext } from '@counterbook/core';
 import { z } from 'zod';
 
-export const PartyNotFound = defineError<{ partyId: string }>('PARTY_NOT_FOUND', { status: 404 });
+export const PartyNotFound = defineError<{ partyId: string }>('PARTY_NOT_FOUND', {
+  status: 404,
+  message: 'Party {partyId} was not found.',
+});
 export const PartyVersionConflict = defineError<{ partyId: string; expected: number }>(
   'PARTY_VERSION_CONFLICT',
-  { status: 409 },
+  {
+    status: 409,
+    message: 'Party {partyId} has changed since version {expected}. Reload it and try again.',
+  },
 );
 export const PartyRoleUnknown = defineError<{ role: string }>('PARTY_ROLE_UNKNOWN', {
   status: 422,
+  message: 'The party role {role} is not registered.',
 });
 export const PartyRoleTermsInvalid = defineError<{ role: string; issues: string[] }>(
   'PARTY_ROLE_TERMS_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The terms for the role {role} are invalid: {issues}.' },
 );
 export const PartyRoleInUse = defineError<{ partyId: string; role: string }>('PARTY_ROLE_IN_USE', {
   status: 409,
+  message:
+    'Party {partyId} cannot lose the role {role} because records still refer to it in that role.',
 });
 export const PartyReferenced = defineError<{ partyId: string }>('PARTY_REFERENCED', {
   status: 409,
+  message: 'Party {partyId} cannot be deleted because other records refer to it.',
 });
 export const PartyIdentifierTypeUnknown = defineError<{ type: string }>(
   'PARTY_IDENTIFIER_TYPE_UNKNOWN',
-  { status: 422 },
+  { status: 422, message: 'The identifier type {type} is not registered.' },
 );
 export const PartyIdentifierInvalid = defineError<{ type: string; reason: string }>(
   'PARTY_IDENTIFIER_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The {type} identifier is invalid: {reason}.' },
 );
 export const PartyIdentifierDuplicate = defineError<{ type: string }>(
   'PARTY_IDENTIFIER_DUPLICATE',
-  { status: 409 },
+  { status: 409, message: 'Another party already has this {type} identifier.' },
 );
 export const PartyPayoutTypeUnknown = defineError<{ type: string }>('PARTY_PAYOUT_TYPE_UNKNOWN', {
   status: 422,
+  message: 'The payout method type {type} is not registered.',
 });
 export const PartyPayoutInvalid = defineError<{ type: string; issues: string[] }>(
   'PARTY_PAYOUT_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The {type} payout details are invalid: {issues}.' },
 );
-export const PartyBlocked = defineError<{ partyId: string }>('PARTY_BLOCKED', { status: 422 });
-export const PartyErased = defineError<{ partyId: string }>('PARTY_ERASED', { status: 409 });
+export const PartyBlocked = defineError<{ partyId: string }>('PARTY_BLOCKED', {
+  status: 422,
+  message: 'Party {partyId} is blocked and cannot be used.',
+});
+export const PartyErased = defineError<{ partyId: string }>('PARTY_ERASED', {
+  status: 409,
+  message: 'Party {partyId} has been erased and cannot be changed or used again.',
+});
 
 export type PartyKind = 'person' | 'organization';
 export type PartyStatus = 'active' | 'inactive' | 'blocked';
@@ -122,7 +140,11 @@ export const referenceChecksPoint = extensionPoint<PartyReferenceCheck>('party.r
   cardinality: 'many',
 });
 
-const MinorUnits = z.string().regex(/^\d+$/, 'a non-negative integer in minor units');
+const MinorUnits = z
+  .string()
+  .max(19, 'a non-negative integer in minor units')
+  .regex(/^\d+$/, 'a non-negative integer in minor units')
+  .refine((v) => BigInt(v) <= MAX_AMOUNT, 'Amount is too large');
 const Days = z.number().int().min(0).max(3650);
 
 export const builtInRoles: readonly PartyRoleType[] = [

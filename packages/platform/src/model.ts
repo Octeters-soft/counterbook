@@ -67,50 +67,73 @@ export const scopeTypesPoint = extensionPoint<ScopeType>('platform.scopeTypes', 
 
 export const PlatformScopeNotFound = defineError<{ scopeId: string }>('PLATFORM_SCOPE_NOT_FOUND', {
   status: 404,
+  message: 'Scope {scopeId} was not found.',
 });
 export const PlatformScopeTypeUnknown = defineError<{ type: string }>(
   'PLATFORM_SCOPE_TYPE_UNKNOWN',
-  { status: 422 },
+  {
+    status: 422,
+    message: 'There is no scope type {type}; use one of the scope types this installation defines.',
+  },
 );
 export const PlatformScopeInvalid = defineError<{ scopeId?: string; reason: string }>(
   'PLATFORM_SCOPE_INVALID',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.scopeId
+        ? `Scope ${p.scopeId} cannot be used here: ${p.reason}.`
+        : `The scope is not valid: ${p.reason}.`,
+  },
 );
 export const PlatformScopeInactive = defineError<{ scopeId: string }>('PLATFORM_SCOPE_INACTIVE', {
   status: 409,
+  message: 'Scope {scopeId} is inactive; reactivate it or choose an active scope.',
 });
 
 export const PlatformPermissionUnknown = defineError<{ permissions: string[] }>(
   'PLATFORM_PERMISSION_UNKNOWN',
-  { status: 422 },
+  { status: 422, message: 'These permissions do not exist: {permissions}.' },
 );
 export const PlatformRoleNotFound = defineError<{ role: string }>('PLATFORM_ROLE_NOT_FOUND', {
   status: 404,
+  message: 'Role {role} was not found.',
 });
 export const PlatformRoleInUse = defineError<{ role: string; grants: number }>(
   'PLATFORM_ROLE_IN_USE',
-  { status: 409 },
+  {
+    status: 409,
+    message:
+      'Role {role} is still granted {grants} time(s); revoke those grants before deleting it.',
+  },
 );
 export const PlatformGrantEscalation = defineError<{ permissions: string[] }>(
   'PLATFORM_GRANT_ESCALATION',
-  { status: 403 },
+  {
+    status: 403,
+    message: 'You can only hand out permissions you hold yourself; you lack: {permissions}.',
+  },
 );
 export const PlatformNotMember = defineError<{ userId: string }>('PLATFORM_NOT_MEMBER', {
   status: 404,
+  message: 'User {userId} is not a member of this organization.',
 });
 export const PlatformMemberInvalid = defineError<{ userId: string; reason: string }>(
   'PLATFORM_MEMBER_INVALID',
-  { status: 409 },
+  { status: 409, message: 'This change cannot be made to member {userId}: {reason}.' },
 );
 export const PlatformClientNotFound = defineError<{ clientId: string }>(
   'PLATFORM_CLIENT_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'API client {clientId} was not found.' },
 );
 
 /** Members are managed by the identity source (better-auth), not by platform's services. */
 export const PlatformMembersExternal = defineError<{ identity: string }>(
   'PLATFORM_MEMBERS_EXTERNAL',
-  { status: 409 },
+  {
+    status: 409,
+    message: 'Members are managed by the {identity} identity source; change them there instead.',
+  },
 );
 
 export const memberAdded = defineEvent({

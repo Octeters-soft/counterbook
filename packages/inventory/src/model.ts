@@ -6,64 +6,84 @@ import { z } from 'zod';
 
 export const InventoryLocationNotFound = defineError<{ locationId: string }>(
   'INVENTORY_LOCATION_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'Inventory location {locationId} was not found.' },
 );
 export const InventoryLocationInactive = defineError<{ locationId: string }>(
   'INVENTORY_LOCATION_INACTIVE',
-  { status: 422 },
+  { status: 422, message: 'Inventory location {locationId} is inactive.' },
 );
 export const InventoryMovementNotFound = defineError<{ movementId: string }>(
   'INVENTORY_MOVEMENT_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'Stock movement {movementId} was not found.' },
 );
 export const InventoryItemNotTracked = defineError<{ itemId: string }>(
   'INVENTORY_ITEM_NOT_TRACKED',
-  { status: 422 },
+  { status: 422, message: 'Item {itemId} is not tracked in inventory.' },
 );
 export const InventoryInsufficientStock = defineError<{
   locationId: string;
   itemId: string;
-}>('INVENTORY_INSUFFICIENT_STOCK', { status: 422 });
+}>('INVENTORY_INSUFFICIENT_STOCK', {
+  status: 422,
+  message: 'There is not enough stock of item {itemId} at location {locationId}.',
+});
 export const InventoryValuationLocked = defineError<{ itemId: string }>(
   'INVENTORY_VALUATION_LOCKED',
-  { status: 409 },
+  {
+    status: 409,
+    message: 'The valuation method of item {itemId} cannot change while it has stock on hand.',
+  },
 );
 export const InventoryValuationUnsupported = defineError<{ itemId: string; method: string }>(
   'INVENTORY_VALUATION_UNSUPPORTED',
-  { status: 422 },
+  { status: 422, message: 'The valuation method {method} of item {itemId} is not supported.' },
 );
 export const InventoryNoCost = defineError<{ itemId: string }>('INVENTORY_NO_COST', {
   status: 422,
+  message: 'No cost is known for item {itemId}. Give a unit cost or a value.',
 });
 export const InventoryPrecision = defineError<{ itemId: string; quantity: string }>(
   'INVENTORY_PRECISION',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The quantity {quantity} of item {itemId} has more decimal places than inventory supports.',
+  },
 );
 export const InventoryInvalid = defineError<{ reason: string }>('INVENTORY_INVALID', {
   status: 422,
+  message: 'The inventory request is invalid: {reason}.',
 });
 export const InventoryInvalidTransition = defineError<{
   movementId: string;
   from: string;
   to: string;
-}>('INVENTORY_INVALID_TRANSITION', { status: 409 });
+}>('INVENTORY_INVALID_TRANSITION', {
+  status: 409,
+  message: 'Stock movement {movementId} cannot move from {from} to {to}.',
+});
 export const InventoryTransferNotFound = defineError<{ transferId: string }>(
   'INVENTORY_TRANSFER_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'Stock transfer {transferId} was not found.' },
 );
 export const InventoryCountNotFound = defineError<{ stockCountId: string }>(
   'INVENTORY_COUNT_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'Stock count {stockCountId} was not found.' },
 );
 export const InventoryVersionConflict = defineError<{ id: string }>('INVENTORY_VERSION_CONFLICT', {
   status: 409,
+  message: 'Record {id} has changed since you loaded it. Reload it and try again.',
 });
 /** The code is unprefixed, like `PERIOD_CLOSED`. */
 export const StockBackdated = defineError<{
   locationId: string;
   itemId: string;
   latest: string;
-}>('STOCK_BACKDATED', { status: 422 });
+}>('STOCK_BACKDATED', {
+  status: 422,
+  message:
+    'Item {itemId} at location {locationId} already has a movement dated {latest}, so this one cannot be dated earlier.',
+});
 
 /** Where an issue's cost goes. `consumption` is built in. */
 export interface IssuePurpose {

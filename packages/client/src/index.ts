@@ -89,17 +89,21 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly params: Record<string, unknown>;
+  /** The translation key, `errors.<code>`, for apps that show their own text. */
+  readonly i18nKey: string;
 
   constructor(args: {
     status: number;
     code: string;
     message: string;
+    i18nKey?: string;
     params?: Record<string, unknown>;
   }) {
     super(args.message);
     this.name = 'ApiError';
     this.status = args.status;
     this.code = args.code;
+    this.i18nKey = args.i18nKey ?? `errors.${args.code}`;
     this.params = args.params ?? {};
   }
 }
@@ -181,14 +185,18 @@ function buildRequest(
   return { path, query: undefined, body: wireJson(rest) };
 }
 
-function isErrorBody(
-  value: unknown,
-): value is { code: string; message: string; params?: Record<string, unknown> } {
+function isErrorBody(value: unknown): value is {
+  code: string;
+  message: string;
+  i18nKey?: string;
+  params?: Record<string, unknown>;
+} {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
   return (
     typeof v.code === 'string' &&
     typeof v.message === 'string' &&
+    (v.i18nKey === undefined || typeof v.i18nKey === 'string') &&
     (v.params === undefined || (typeof v.params === 'object' && v.params !== null))
   );
 }
@@ -267,6 +275,7 @@ export function createClient<const P extends readonly ClientPlugin[]>(
         status: response.status,
         code: parsed.code,
         message: parsed.message,
+        ...(parsed.i18nKey ? { i18nKey: parsed.i18nKey } : {}),
         ...(parsed.params ? { params: parsed.params } : {}),
       });
     }

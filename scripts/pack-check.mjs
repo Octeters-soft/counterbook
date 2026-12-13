@@ -72,6 +72,17 @@ for (const part of readdirSync(join(bundle, 'parts'))) {
   }
 }
 if ([...entries].some((e) => e.endsWith('.map'))) problems.push('tarball contains source maps');
+// The host's drizzle-orm is the only copy: a required peer, never bundled as a dependency.
+const packed = JSON.parse(packedManifest);
+if (
+  !packed.peerDependencies?.['drizzle-orm'] ||
+  packed.peerDependenciesMeta?.['drizzle-orm']?.optional
+) {
+  problems.push('drizzle-orm must be a required peer dependency');
+}
+for (const dep of ['drizzle-orm', 'pg']) {
+  if (packed.dependencies?.[dep]) problems.push(`${dep} must not be a dependency`);
+}
 for (const [key, entry] of Object.entries(manifest.exports ?? {})) {
   for (const target of targets(entry)) {
     if (!entries.has(`package/${target.replace(/^\.\//, '')}`)) {

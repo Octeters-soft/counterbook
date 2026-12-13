@@ -7,6 +7,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  like,
   ne,
   notLike,
   or,
@@ -63,6 +64,14 @@ export function createPiiApi(args: {
   afterErasure?: (notice: PersonalDataErasureNotice) => Promise<void>;
 }): PiiApi {
   const { tx, organizationId, cipher } = args;
+  // Values in a format the cipher still reads but no longer writes: `rekey` rewrites them.
+  const staleFormat = cipher.staleFormats?.length
+    ? or(
+        ...cipher.staleFormats.map((prefix) =>
+          like(personalData.encryptedValue, `${prefix.replace(/[\\%_]/g, (c) => `\\${c}`)}%`),
+        ),
+      )
+    : undefined;
   const note = (rows: readonly { subjectType: string; subjectId: string }[]) => {
     if (args.noteSubjects && rows.length) {
       args.noteSubjects(rows.map((r) => subjectKey(r.subjectType, r.subjectId)));
@@ -244,7 +253,20 @@ export function createPiiApi(args: {
         const id = searchKeyIdOf(hash);
         bySearchKey.set(id, (bySearchKey.get(id) ?? 0) + 1);
       }
+      const [stale] = staleFormat
+        ? await tx
+            .select({ n: sql<number>`count(*)::int` })
+            .from(personalData)
+            .where(
+              and(
+                eq(personalData.organizationId, organizationId),
+                isNull(personalData.erasedAt),
+                staleFormat,
+              ),
+            )
+        : [{ n: 0 }];
       const status: PiiKeyStatus = {
+        staleFormat: stale?.n ?? 0,
         keys,
         searchKeys: [...bySearchKey]
           .sort(([a], [b]) => a.localeCompare(b))
@@ -259,6 +281,7 @@ export function createPiiApi(args: {
         isNull(personalData.erasedAt),
         or(
           ne(personalData.encryptionKeyId, cipher.keyId),
+          staleFormat,
           cipher.searchKeyId === undefined
             ? undefined
             : and(

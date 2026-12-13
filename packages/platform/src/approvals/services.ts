@@ -303,6 +303,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: ApprovalRuleOutput,
       permission: 'platform.approval.configure',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         await validateRule(ctx, descriptors, input);
         await priorityFree(ctx, input.documentType, input.priority);
@@ -337,6 +338,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: ApprovalRuleOutput,
       permission: 'platform.approval.configure',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         await validateRule(ctx, descriptors, input);
         const [current] = await ctx.tx
@@ -382,6 +384,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: ApprovalRuleOutput,
       permission: 'platform.approval.configure',
       kind: 'mutation',
+      organizationWide: true,
       async handler(input, ctx) {
         const [row] = await ctx.tx
           .update(approvalRule)
@@ -411,6 +414,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: z.array(ApprovalRuleOutput),
       permission: 'platform.approval.configure',
       kind: 'query',
+      organizationWide: true,
       async handler(input, ctx) {
         const rows = await ctx.tx
           .select()
@@ -458,6 +462,7 @@ export function approvalServices(descriptors: Descriptors) {
       }),
       permission: 'platform.approval.configure',
       kind: 'query',
+      organizationWide: true,
       async handler(input, ctx) {
         const subject = {
           documentType: input.documentType,
@@ -653,6 +658,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: z.array(ApprovalRequestOutput),
       permission: 'platform.approval.read',
       kind: 'query',
+      organizationWide: true,
       async handler(input, ctx) {
         const rows = await ctx.tx
           .select()
@@ -804,6 +810,7 @@ export function approvalServices(descriptors: Descriptors) {
       output: z.object({ escalated: z.number().int(), overdue: z.number().int() }),
       permission: 'platform.approval.escalate',
       kind: 'mutation',
+      organizationWide: true,
       handler: (input, ctx) => escalate(ctx, input.asOf ?? new Date()),
     }),
   };

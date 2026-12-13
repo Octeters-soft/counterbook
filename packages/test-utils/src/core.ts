@@ -49,7 +49,7 @@ export async function createTestCore<const P extends readonly PluginDefinition[]
     ...config.plugins.flatMap((p) => (p.migrations ? [p.migrations.folder] : [])),
   ];
   const ids = config.plugins.map((p) => `${p.id}@${p.version}`).join(',');
-  const templateName = `oc_tpl_${(await hashMigrationFolders(folders)).slice(0, 12)}_${hashIds(ids)}`;
+  const templateName = `cb_tpl_${(await hashMigrationFolders(folders)).slice(0, 12)}_${hashIds(ids)}`;
 
   const database = await createTestDatabase({
     adminUrl,

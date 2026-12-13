@@ -36,19 +36,23 @@ export function matchesPattern(pattern: string, address: string): boolean {
 
 export const LedgerUnbalanced = defineError<{ asset: string; sum: string }>('LEDGER_UNBALANCED', {
   status: 422,
+  message: 'The entries for {asset} do not balance: they sum to {sum} instead of 0.',
 });
 export const LedgerInvalidAsset = defineError<{ asset: string }>('LEDGER_INVALID_ASSET', {
   status: 422,
+  message: '{asset} is not a valid asset code.',
 });
 export const LedgerInvalidAccount = defineError<{ account: string }>('LEDGER_INVALID_ACCOUNT', {
   status: 422,
+  message: '{account} is not a valid account address.',
 });
 export const LedgerBookUnknown = defineError<{ book: string }>('LEDGER_BOOK_UNKNOWN', {
   status: 422,
+  message: 'The ledger book {book} does not exist.',
 });
 export const LedgerReferenceReused = defineError<{ book: string; reference: string }>(
   'LEDGER_REFERENCE_REUSED',
-  { status: 409 },
+  { status: 409, message: 'The reference {reference} has already been used in book {book}.' },
 );
 export const LedgerBoundsExceeded = defineError<{
   book: string;
@@ -57,25 +61,34 @@ export const LedgerBoundsExceeded = defineError<{
   bound: 'min' | 'max';
   limit: string;
   resulting: string;
-}>('LEDGER_BOUNDS_EXCEEDED', { status: 422 });
+}>('LEDGER_BOUNDS_EXCEEDED', {
+  status: 422,
+  message: (p) =>
+    `This would leave account ${p.account} in book ${p.book} at ${p.resulting} ${p.asset}, ${p.bound === 'min' ? 'below its minimum' : 'above its maximum'} of ${p.limit}.`,
+});
 export const LedgerAlreadyReversed = defineError<{ transactionId: string }>(
   'LEDGER_ALREADY_REVERSED',
-  { status: 409 },
+  { status: 409, message: 'Transaction {transactionId} has already been reversed.' },
 );
 export const LedgerHoldNotPending = defineError<{ holdId: string; status: string }>(
   'LEDGER_HOLD_NOT_PENDING',
-  { status: 409 },
+  { status: 409, message: 'Hold {holdId} is {status}, not pending, so it cannot be changed.' },
 );
 export const LedgerHoldExceeded = defineError<{ holdId: string; asset: string; remaining: string }>(
   'LEDGER_HOLD_EXCEEDED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The amount of {asset} asked of hold {holdId} is more than the {remaining} left on it.',
+  },
 );
 export const LedgerHoldExpired = defineError<{ holdId: string }>('LEDGER_HOLD_EXPIRED', {
   status: 409,
+  message: 'Hold {holdId} has expired.',
 });
 export const LedgerMetadataInvalid = defineError<{ target: string; issues: string[] }>(
   'LEDGER_METADATA_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The field {target} is invalid: {issues}.' },
 );
 
 export interface Bounds {

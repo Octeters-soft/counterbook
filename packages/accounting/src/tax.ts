@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import { boundedDecimal } from '@counterbook/core/money';
 import { defineService, NotFound } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { partyRef } from '@counterbook/party';
@@ -20,7 +21,8 @@ import type {
   WithholdingResult,
 } from './model.js';
 
-const DecimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
+/** A tax rate: up to 6 integer and 12 fraction digits. */
+const DecimalString = boundedDecimal({ precision: 18, scale: 12, negative: true });
 
 const TaxResultSchema = z.object({
   providerVersion: z.string().min(1).max(64),

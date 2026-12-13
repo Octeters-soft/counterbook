@@ -1,5 +1,38 @@
 # Counter Book
 
+## 0.3.0
+
+### Minor Changes
+
+- Security and API fixes from the 0.2.0 review (OpenSpec change `harden-access-and-api-surface`).
+
+  **Security**
+
+  - `rotateApiKey` refuses with `PLATFORM_GRANT_ESCALATION` unless the caller holds what the client's grants give, each at its grant's scope. Before, anyone with `platform.client.manage` could take over a stronger client's access.
+  - Platform administration needs an organization-wide grant. Member, role, scope, API-client, PII and approval-rule services are `organizationWide`. `grant` and `revoke` need `platform.grant.manage` where the grant is, and `listGrants` shows a branch admin only those grants. Before, a permission held at one branch acted on the whole organization.
+  - Services can declare `organizationWide: true`. Core passes it to the Authorizer as `request.organizationWide`.
+
+  **Errors and inputs**
+
+  - Integer amounts are limited to ±(2^63 − 1) and decimal inputs to their column, so oversized values are a 400 `VALIDATION_FAILED`. A database out-of-range error is a 422 `VALUE_OUT_OF_RANGE`, not a 500.
+  - Logged and stored errors no longer include SQL parameters or Postgres `detail`.
+  - Error bodies are `{ code, message, i18nKey, params }`. `message` is now English text, and the translation key moved to `i18nKey`. The client's `ApiError` has `i18nKey` too.
+  - A path called with the wrong method answers 405 `METHOD_NOT_ALLOWED` with an `Allow` header.
+
+  **Names and packaging**
+
+  - New API keys start with `cbk_`. `oc_` keys keep working until 1.0.
+  - `aesGcmCipher` writes format `v2.`. It still reads `v1.`, and `rekeyPii` rewrites it.
+  - `drizzle-orm` is a peer dependency, so the host's copy is the only one. `pg` is no longer a dependency.
+
+  **Upgrading from 0.2**
+
+  1. Give administrators of members, roles, scopes, API clients, PII or approval rules their role organization-wide. Scoped grants no longer reach those services.
+  2. Where you showed `message` as a translation key, use `i18nKey`.
+  3. Rotate `oc_` keys when convenient. They still work.
+  4. 0.3 writes every new PII value as `v2.`, which 0.2 cannot read: replace all instances at once, and roll back to 0.2 only with a database backup. Then run `platform.rekeyPii` until `piiKeyStatus().staleFormat` is 0 in every organization.
+  5. Make sure your app depends on `drizzle-orm` itself (`pnpm add drizzle-orm pg`).
+
 ## 0.2.0
 
 ### Minor Changes

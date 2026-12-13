@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import { errorSummary } from './describe-error.js';
 import {
   and,
   asc,
@@ -532,7 +533,7 @@ export async function cleanupOutbox(
   }
 }
 
+/** One line for logs and `last_error`, without query parameters. */
 export function errorText(err: unknown): string {
-  if (err instanceof Error) return `${err.name}: ${err.message}`;
-  return String(err);
+  return errorSummary(err);
 }

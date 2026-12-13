@@ -4,17 +4,30 @@ import { Conflict, dateInput, defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { apiClientChanged, PlatformClientNotFound } from './model.js';
-import { apiClient } from './schema.js';
+import {
+  accessOf,
+  clientMayHold,
+  expand,
+  holdsAt,
+  holdsEverywhere,
+  identityOf,
+  loadScopes,
+} from './access.js';
+import { apiClientChanged, PlatformClientNotFound, PlatformGrantEscalation } from './model.js';
+import { apiClient, role, roleAssignment } from './schema.js';
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
-const KEY = /^oc_([a-z2-7]{12})_([A-Za-z0-9_-]{43})$/;
+/**
+ * `cbk_<prefix>_<secret>`. `oc_` is the form 0.1 and 0.2 issued; it is still accepted, and goes
+ * away in 1.0. Only the prefix and the secret's hash are stored, so both forms find the same row.
+ */
+const KEY = /^(?:cbk|oc)_([a-z2-7]{12})_([A-Za-z0-9_-]{43})$/;
 
-/** A fresh key `oc_<prefix>_<secret>`. */
+/** A fresh key `cbk_<prefix>_<secret>`. */
 function newKey(): { key: string; prefix: string; hash: string } {
   const prefix = [...randomBytes(12)].map((b) => BASE32[b % 32]).join('');
   const secret = randomBytes(32).toString('base64url');
-  return { key: `oc_${prefix}_${secret}`, prefix, hash: hashSecret(secret) };
+  return { key: `cbk_${prefix}_${secret}`, prefix, hash: hashSecret(secret) };
 }
 
 function hashSecret(secret: string): string {
@@ -53,6 +66,47 @@ function present(row: ClientRow): ApiClient {
   };
 }
 
+/**
+ * A rotated key carries every grant of the client, so the caller must hold what those grants give,
+ * each at its grant's scope or above: the rule `grant` applies. Permissions a client never holds
+ * are left out; the key could not use them either.
+ */
+async function requireHoldsClientGrants(ctx: ServiceContext, clientId: string): Promise<void> {
+  const identity = identityOf(ctx);
+  if (!identity) return;
+  const access = await accessOf(ctx, identity);
+  if (access === 'system' || access.owner) return;
+  const grants = await ctx.tx
+    .select({ scopeId: roleAssignment.scopeId, permissions: role.permissions })
+    .from(roleAssignment)
+    .innerJoin(
+      role,
+      and(
+        eq(role.organizationId, roleAssignment.organizationId),
+        eq(role.id, roleAssignment.roleId),
+      ),
+    )
+    .where(
+      and(
+        eq(roleAssignment.organizationId, ctx.organizationId),
+        eq(roleAssignment.clientId, clientId),
+      ),
+    );
+  const scopeIds = grants.flatMap((g) => (g.scopeId ? [g.scopeId] : []));
+  const scopes = await loadScopes(ctx.tx, ctx.organizationId, scopeIds);
+  const catalogue = ctx.permissionCatalogue();
+  const lacking = new Set<string>();
+  for (const g of grants) {
+    const ancestors = g.scopeId ? (scopes.get(g.scopeId)?.ancestors ?? new Set([g.scopeId])) : null;
+    for (const p of expand(g.permissions, catalogue)) {
+      if (!clientMayHold(p)) continue;
+      const held = ancestors ? holdsAt(access, p, ancestors) : holdsEverywhere(access, p);
+      if (!held) lacking.add(p);
+    }
+  }
+  if (lacking.size) throw new PlatformGrantEscalation({ permissions: [...lacking].sort() });
+}
+
 async function load(ctx: ServiceContext, clientId: string): Promise<ClientRow> {
   const [row] = await ctx.tx
     .select()
@@ -74,6 +128,7 @@ export const clientServices = {
     output: z.object({ client: ApiClientOutput, key: z.string().nullable() }),
     permission: 'platform.client.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       if (input.id) {
         // A retry returns the client without its key: the key is never shown twice.
@@ -117,9 +172,11 @@ export const clientServices = {
     output: z.object({ client: ApiClientOutput, key: z.string() }),
     permission: 'platform.client.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       const row = await load(ctx, input.clientId);
       if (row.revokedAt) throw new Conflict({ reason: 'api client revoked' });
+      await requireHoldsClientGrants(ctx, row.id);
       const { key, prefix, hash } = newKey();
       const [updated] = await ctx.tx
         .update(apiClient)
@@ -143,6 +200,7 @@ export const clientServices = {
     output: ApiClientOutput,
     permission: 'platform.client.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       const row = await load(ctx, input.clientId);
       if (row.revokedAt) return present(row);
@@ -164,8 +222,9 @@ export const clientServices = {
   listApiClients: defineService({
     input: z.object({ includeRevoked: z.boolean().default(false) }),
     output: z.array(ApiClientOutput),
-    permission: 'platform.access.read',
+    permission: 'platform.client.manage',
     kind: 'query',
+    organizationWide: true,
     async handler(input, ctx) {
       const rows = await ctx.tx
         .select()

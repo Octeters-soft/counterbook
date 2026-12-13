@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { Conflict, defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { Decimal } from '@counterbook/core/money';
+import { Decimal, boundedDecimal } from '@counterbook/core/money';
 import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { conversionRatio, pathExists } from './convert.js';
@@ -35,7 +35,8 @@ const Code = z.string().trim().min(1).max(64);
 const Name = z.string().trim().min(1).max(200);
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Currency = z.string().regex(/^[A-Z]{3}$/);
-const DecimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
+/** Up to 14 integer and 12 fraction digits. */
+const DecimalString = boundedDecimal({ precision: 26, scale: 12, negative: true });
 const PositiveDecimal = DecimalString.refine(
   (value) => new Decimal(value).gt(0),
   'Must be positive',

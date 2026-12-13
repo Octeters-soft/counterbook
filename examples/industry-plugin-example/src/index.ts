@@ -47,11 +47,18 @@ export {
   quoteSubmitted,
 } from './quotes.js';
 
-export const EmailRequired = defineError('EVENTS_AGENCY_EMAIL_REQUIRED', { status: 422 });
+export const EmailRequired = defineError('EVENTS_AGENCY_EMAIL_REQUIRED', {
+  status: 422,
+  message: 'An email address is required.',
+});
 
 export const BookingPostingUnlinked = defineError<{ booking: string }>(
   'EVENTS_AGENCY_BOOKING_POSTING_UNLINKED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'Only postings from events-agency, inventory, procurement or accounting documents can carry booking {booking}.',
+  },
 );
 
 export const BOOKING_SOURCE = 'events-agency.booking';

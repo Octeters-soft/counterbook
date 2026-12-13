@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
-import { allocate, bigintAmount, Decimal, Money } from '../src/money.js';
+import {
+  allocate,
+  bigintAmount,
+  boundedDecimal,
+  Decimal,
+  MAX_AMOUNT,
+  Money,
+} from '../src/money.js';
 import { canonicalJson, tag, untag } from '../src/json.js';
 
 describe('allocate', () => {
@@ -55,5 +62,29 @@ describe('codecs and JSON', () => {
     expect(back.d.toString()).toBe('1.5');
     expect(back.t.toISOString()).toBe('2026-01-01T00:00:00.000Z');
     expect(back.s).toEqual(['x']);
+  });
+});
+
+describe('input bounds', () => {
+  it('keeps integer amounts within a bigint column', () => {
+    const amount = bigintAmount();
+    expect(amount.parse('9223372036854775807')).toBe(MAX_AMOUNT);
+    expect(amount.parse('-9223372036854775807')).toBe(-MAX_AMOUNT);
+    expect(amount.parse(MAX_AMOUNT)).toBe(MAX_AMOUNT);
+    for (const bad of ['9223372036854775808', '-9223372036854775808', '9'.repeat(29)]) {
+      expect(amount.safeParse(bad).success, bad).toBe(false);
+    }
+    expect(amount.safeParse(MAX_AMOUNT + 1n).success).toBe(false);
+    expect(amount.safeParse('1'.repeat(100_000)).success).toBe(false);
+  });
+
+  it('keeps decimals within their column', () => {
+    const quantity = boundedDecimal({ precision: 20, scale: 6 });
+    expect(quantity.parse('12345678901234.123456')).toBe('12345678901234.123456');
+    expect(quantity.safeParse('123456789012345').success).toBe(false);
+    expect(quantity.safeParse('1.1234567').success).toBe(false);
+    expect(quantity.safeParse('-1').success).toBe(false);
+    expect(boundedDecimal({ precision: 20, scale: 6, negative: true }).parse('-1.5')).toBe('-1.5');
+    expect(boundedDecimal({ precision: 5, scale: 0 }).safeParse('1.5').success).toBe(false);
   });
 });

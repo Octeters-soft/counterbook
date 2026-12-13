@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { randomBytes } from 'node:crypto';
+import { createCipheriv, randomBytes } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { definePlugin, defineService, plaintextCipher } from '@counterbook/core';
 import type { CallContext, PiiCipher } from '@counterbook/core';
@@ -20,6 +20,17 @@ const S1 = key();
 const S2 = key();
 const ctxA = { organizationId: 'org-a', ref: 'ref-1' };
 
+/** A value sealed the way 0.1 and 0.2 did: format `v1.`, bound to `opencore-pii:v1`. */
+function legacySeal(keyBase64: string, plaintext: string, context: typeof ctxA): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(keyBase64, 'base64'), iv, {
+    authTagLength: 16,
+  });
+  cipher.setAAD(Buffer.from(`opencore-pii:v1:${context.organizationId}:${context.ref}`, 'utf8'));
+  const body = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  return `v1.${Buffer.concat([iv, body, cipher.getAuthTag()]).toString('base64url')}`;
+}
+
 describe('aesGcmCipher', () => {
   const cipher = aesGcmCipher({
     keys: { k1: K1 },
@@ -31,7 +42,7 @@ describe('aesGcmCipher', () => {
     const a = await cipher.encrypt('"AB-123"', ctxA);
     const b = await cipher.encrypt('"AB-123"', ctxA);
     expect(a).not.toBe(b);
-    expect(a.startsWith('v1.')).toBe(true);
+    expect(a.startsWith('v2.')).toBe(true);
     expect(a).not.toContain('AB-123');
     expect(await cipher.decrypt(a, 'k1', ctxA)).toBe('"AB-123"');
   });
@@ -50,12 +61,25 @@ describe('aesGcmCipher', () => {
       const changed = Buffer.from(bytes);
       changed[at] = (changed[at] ?? 0) ^ 1;
       await expect(
-        cipher.decrypt(`v1.${changed.toString('base64url')}`, 'k1', ctxA),
+        cipher.decrypt(`v2.${changed.toString('base64url')}`, 'k1', ctxA),
       ).rejects.toMatchObject(code);
     }
     await expect(cipher.decrypt(sealed, 'k9', ctxA)).rejects.toMatchObject(code);
     await expect(cipher.decrypt('garbage', 'k1', ctxA)).rejects.toMatchObject(code);
     await expect(cipher.encrypt('"x"')).rejects.toThrow(/row context/);
+  });
+
+  it('reads values sealed by 0.2, only on their own row, and lists that format as stale', async () => {
+    const old = legacySeal(K1, '"AB-123"', ctxA);
+    expect(await cipher.decrypt(old, 'k1', ctxA)).toBe('"AB-123"');
+    await expect(cipher.decrypt(old, 'k1', { ...ctxA, ref: 'ref-2' })).rejects.toMatchObject({
+      code: 'PII_DECRYPT_FAILED',
+    });
+    // The same bytes under the new format's binding do not open.
+    await expect(cipher.decrypt(`v2.${old.slice(3)}`, 'k1', ctxA)).rejects.toMatchObject({
+      code: 'PII_DECRYPT_FAILED',
+    });
+    expect(cipher.staleFormats).toEqual(['v1.']);
   });
 
   it('reads rows written before encryption as they are', async () => {
@@ -134,6 +158,9 @@ describe('the PII store with encryption (Postgres)', () => {
     },
     get searchKeyId() {
       return active.searchKeyId;
+    },
+    get staleFormats() {
+      return active.staleFormats;
     },
     encrypt: (plain, context) => active.encrypt(plain, context),
     decrypt: (sealed, keyId, context) => active.decrypt(sealed, keyId, context),
@@ -245,6 +272,7 @@ describe('the PII store with encryption (Postgres)', () => {
     expect(sealed.encryptedValue).not.toContain('AB-333');
     expect(sealed.lookupHash).toMatch(/^s1:/);
     expect(await api.platform.piiKeyStatus({}, ctx)).toEqual({
+      staleFormat: 0,
       keys: [
         { keyId: 'k1', values: 1 },
         { keyId: 'plaintext', values: 2 },
@@ -260,6 +288,7 @@ describe('the PII store with encryption (Postgres)', () => {
     expect(await api.platform.rekeyPii({}, ctx)).toEqual({ rekeyed: 0, remaining: 0 });
     expect((await row(a)).encryptedValue).not.toContain('AB-111');
     expect(await api.platform.piiKeyStatus({}, ctx)).toEqual({
+      staleFormat: 0,
       keys: [{ keyId: 'k1', values: 3 }],
       searchKeys: [{ searchKeyId: 's1', values: 2 }],
     });
@@ -283,6 +312,7 @@ describe('the PII store with encryption (Postgres)', () => {
     });
     expect(await api.vault.find({ value: 'ab-111' }, ctx)).toEqual([a]);
     expect(await api.platform.piiKeyStatus({}, ctx)).toEqual({
+      staleFormat: 0,
       keys: [{ keyId: 'k2', values: 3 }],
       searchKeys: [{ searchKeyId: 's2', values: 2 }],
     });
@@ -312,5 +342,31 @@ describe('the PII store with encryption (Postgres)', () => {
       [a]: 'AB-111',
       [c]: { erased: true },
     });
+  });
+
+  it('rewrites values sealed by 0.2 into the current format', async () => {
+    active = aesGcmCipher({
+      keys: { k1: K1 },
+      current: 'k1',
+      search: { keys: { s1: S1 }, current: 's1' },
+    });
+    const ctx = await newOrg();
+    const api = t.core.api;
+    const a = await api.vault.put({ subjectId: 'p1', value: 'AB-111', searchable: false }, ctx);
+    const b = await api.vault.put({ subjectId: 'p2', value: 'AB-222', searchable: false }, ctx);
+    // Row a as 0.2 left it: same key, old format and binding.
+    const organizationId = ctx.organizationId as string;
+    await t.db
+      .update(personalData)
+      .set({ encryptedValue: legacySeal(K1, '"AB-111"', { organizationId, ref: a }) })
+      .where(eq(personalData.id, a));
+    expect((await row(a)).encryptedValue?.startsWith('v1.')).toBe(true);
+    expect(await api.vault.get({ refs: [a, b] }, ctx)).toEqual({ [a]: 'AB-111', [b]: 'AB-222' });
+    expect((await api.platform.piiKeyStatus({}, ctx)).staleFormat).toBe(1);
+
+    expect(await api.platform.rekeyPii({}, ctx)).toEqual({ rekeyed: 1, remaining: 0 });
+    expect((await row(a)).encryptedValue?.startsWith('v2.')).toBe(true);
+    expect((await api.platform.piiKeyStatus({}, ctx)).staleFormat).toBe(0);
+    expect(await api.vault.get({ refs: [a] }, ctx)).toEqual({ [a]: 'AB-111' });
   });
 });

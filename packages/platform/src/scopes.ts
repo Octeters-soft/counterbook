@@ -88,6 +88,7 @@ export const scopeServices = {
     output: ScopeOutput,
     permission: 'platform.scope.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       const type = scopeType(ctx, input.type);
       if (input.id) {
@@ -164,6 +165,7 @@ export const scopeServices = {
     output: ScopeOutput,
     permission: 'platform.scope.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       const row = await load(ctx, input.scopeId, true);
       if (input.code !== undefined && input.code !== row.code) {
@@ -207,6 +209,7 @@ export const scopeServices = {
     output: ScopeOutput,
     permission: 'platform.scope.manage',
     kind: 'mutation',
+    organizationWide: true,
     async handler(input, ctx) {
       const row = await load(ctx, input.scopeId, true);
       if (row.parentId === input.parentId) return present(row);
