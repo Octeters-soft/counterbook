@@ -6,37 +6,57 @@ import { POLICIES, STAGES } from './schema.js';
 
 export const BudgetNotFound = defineError<{ budgetId: string }>('BUDGET_NOT_FOUND', {
   status: 404,
+  message: 'Budget {budgetId} was not found.',
 });
 export const BudgetExceeded = defineError<{
   budgetId: string;
   lineId: string;
   amount: string;
   available: string;
-}>('BUDGET_EXCEEDED', { status: 422 });
+}>('BUDGET_EXCEEDED', {
+  status: 422,
+  message:
+    'Line {lineId} of budget {budgetId} has only {available} available, less than the {amount} asked for.',
+});
 export const BudgetLineOverlap = defineError<{ budgetId: string }>('BUDGET_LINE_OVERLAP', {
   status: 422,
+  message: 'Two lines of budget {budgetId} cover the same accounts and dimensions.',
 });
 export const BudgetAccountNotAllowed = defineError<{ accountId: string }>(
   'BUDGET_ACCOUNT_NOT_ALLOWED',
-  { status: 422 },
+  {
+    status: 422,
+    message: 'Account {accountId} cannot be budgeted: it must be active and of a budgetable type.',
+  },
 );
 export const BudgetRevisionBelowUsed = defineError<{
   lineId: string;
   used: string;
   amount: string;
-}>('BUDGET_REVISION_BELOW_USED', { status: 422 });
+}>('BUDGET_REVISION_BELOW_USED', {
+  status: 422,
+  message: 'Budget line {lineId} cannot be set to {amount} because {used} of it is already used.',
+});
 export const BudgetInvalidTransition = defineError<{
   budgetId: string;
   from: string;
   to: string;
-}>('BUDGET_INVALID_TRANSITION', { status: 409 });
-export const BudgetInvalid = defineError<{ reason: string }>('BUDGET_INVALID', { status: 422 });
+}>('BUDGET_INVALID_TRANSITION', {
+  status: 409,
+  message: 'Budget {budgetId} cannot move from {from} to {to}.',
+});
+export const BudgetInvalid = defineError<{ reason: string }>('BUDGET_INVALID', {
+  status: 422,
+  message: 'The budget request is invalid: {reason}.',
+});
 export const BudgetVersionConflict = defineError<{ budgetId: string }>('BUDGET_VERSION_CONFLICT', {
   status: 409,
+  message: 'Budget {budgetId} has changed since you loaded it. Reload it and try again.',
 });
 /** A direct write to the budget book that budget did not claim. */
 export const BudgetBookProtected = defineError<{ reference: string }>('BUDGET_BOOK_PROTECTED', {
   status: 403,
+  message: 'The posting {reference} was refused: only budget can write to the budget book.',
 });
 
 /** A source that reports its own consumption, or that budget must not count. */

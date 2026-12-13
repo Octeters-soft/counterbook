@@ -3,15 +3,26 @@ import { defineError, defineEvent, extensionPoint } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { z } from 'zod';
 
-export const ItemNotFound = defineError<{ itemId: string }>('ITEM_NOT_FOUND', { status: 404 });
+export const ItemNotFound = defineError<{ itemId: string }>('ITEM_NOT_FOUND', {
+  status: 404,
+  message: 'Item {itemId} was not found.',
+});
 export const ItemUnitNotFound = defineError<{ unitId: string }>('ITEM_UNIT_NOT_FOUND', {
   status: 404,
+  message: 'Unit {unitId} was not found.',
 });
 export const ItemCategoryNotFound = defineError<{ categoryId: string }>('ITEM_CATEGORY_NOT_FOUND', {
   status: 404,
+  message: 'Item category {categoryId} was not found.',
 });
-export const ItemInvalid = defineError<{ reason: string }>('ITEM_INVALID', { status: 422 });
-export const ItemReferenced = defineError<{ itemId: string }>('ITEM_REFERENCED', { status: 409 });
+export const ItemInvalid = defineError<{ reason: string }>('ITEM_INVALID', {
+  status: 422,
+  message: 'The item is invalid: {reason}.',
+});
+export const ItemReferenced = defineError<{ itemId: string }>('ITEM_REFERENCED', {
+  status: 409,
+  message: 'Item {itemId} cannot be deleted because other records refer to it.',
+});
 
 export const VALUATION_METHODS = ['movingAverage', 'fifo'] as const;
 export type ValuationMethod = (typeof VALUATION_METHODS)[number];

@@ -162,8 +162,12 @@ describe('HTTP adapter', () => {
     expect(invalid.status).toBe(400);
     expect(await invalid.json()).toMatchObject({
       code: 'VALIDATION_FAILED',
-      message: 'errors.VALIDATION_FAILED',
+      i18nKey: 'errors.VALIDATION_FAILED',
     });
+    const again = (await (await request('POST', '/notes', { title: '' })).json()) as {
+      message: string;
+    };
+    expect(again.message).toMatch(/^Invalid input at title/);
 
     const unauthenticated = await request('POST', '/notes', { title: 'x' }, { authorization: '' });
     expect(unauthenticated.status).toBe(401);

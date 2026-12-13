@@ -160,7 +160,12 @@ describe('createClient', () => {
   it('throws ApiError with the server code, status and params', async () => {
     const { fetch } = fakeFetch(() =>
       Response.json(
-        { code: 'PERIOD_CLOSED', message: 'errors.PERIOD_CLOSED', params: { date: '2026-01-01' } },
+        {
+          code: 'PERIOD_CLOSED',
+          message: 'The accounting period for 2026-01-01 is closed.',
+          i18nKey: 'errors.PERIOD_CLOSED',
+          params: { date: '2026-01-01' },
+        },
         { status: 422 },
       ),
     );
@@ -171,8 +176,19 @@ describe('createClient', () => {
     expect(err).toMatchObject({
       status: 422,
       code: 'PERIOD_CLOSED',
-      message: 'errors.PERIOD_CLOSED',
+      message: 'The accounting period for 2026-01-01 is closed.',
+      i18nKey: 'errors.PERIOD_CLOSED',
       params: { date: '2026-01-01' },
+    });
+  });
+
+  it('gives errors the client raises itself a translation key too', async () => {
+    const html = fakeFetch(() => new Response('<html>', { status: 200 }));
+    const err: unknown = await looseClient(html.fetch).createOrder!({}).catch((e: unknown) => e);
+    expect(err).toMatchObject({
+      code: 'CLIENT_RESPONSE_INVALID',
+      i18nKey: 'errors.CLIENT_RESPONSE_INVALID',
+      message: 'The response body is not JSON',
     });
   });
 

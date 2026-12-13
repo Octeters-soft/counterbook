@@ -3,6 +3,8 @@ export { createCore } from './core.js';
 export type { ApiOf, Core, CoreConfig, ServiceInfo } from './core.js';
 export { drizzleAdapter, query } from './db.js';
 export type { DatabaseAdapter } from './db.js';
+export { describeError, errorSummary } from './describe-error.js';
+export type { ErrorDescription } from './describe-error.js';
 export * from './errors.js';
 export type { BetterAuthLike, HttpOptions } from './http.js';
 export { isUuid, isUuidv7, uuidv7 } from './ids.js';

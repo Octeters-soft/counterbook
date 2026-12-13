@@ -325,7 +325,7 @@ describe('both callers through the client', () => {
     });
     const made = await olga.platform.createApiClient({ name: 'Sync' });
     await olga.platform.grant({ clientId: made.client.id, roleId: reader.id });
-    expect(made.key).toMatch(/^oc_/);
+    expect(made.key).toMatch(/^cbk_/);
 
     const sync = createClient({
       baseURL: BASE,
@@ -342,7 +342,7 @@ describe('both callers through the client', () => {
       baseURL: BASE,
       plugins: clients,
       fetch,
-      headers: { authorization: 'Bearer oc_nothing_wrong' },
+      headers: { authorization: 'Bearer cbk_nothing_wrong' },
     });
     await expect(wrong.party.get({ partyId: party.id })).rejects.toMatchObject({ status: 401 });
   });

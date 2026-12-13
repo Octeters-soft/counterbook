@@ -6,38 +6,61 @@ import { z } from 'zod';
 
 export const ProcurementInvalid = defineError<{ reason: string }>('PROCUREMENT_INVALID', {
   status: 422,
+  message: 'The procurement document is not valid: {reason}.',
 });
 export const ProcurementInvalidTransition = defineError<{
   documentId: string;
   from: string;
   to: string;
-}>('PROCUREMENT_INVALID_TRANSITION', { status: 409 });
+}>('PROCUREMENT_INVALID_TRANSITION', {
+  status: 409,
+  message: 'Document {documentId} cannot move from {from} to {to}.',
+});
 export const ProcurementOverReceipt = defineError<{ orderLineId: string; quantity: string }>(
   'PROCUREMENT_OVER_RECEIPT',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'Receiving {quantity} in total on order line {orderLineId} would exceed the ordered quantity and its tolerance.',
+  },
 );
 export const ProcurementOverbilled = defineError<{ lineId: string; quantity: string }>(
   'PROCUREMENT_OVERBILLED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'Billing {quantity} on line {lineId} would exceed the received or ordered quantity and its tolerance.',
+  },
 );
 export const ProcurementJustificationRequired = defineError<{ rfqLineId: string }>(
   'PROCUREMENT_JUSTIFICATION_REQUIRED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The quotation chosen for request-for-quotation line {rfqLineId} is expired or not the lowest; give a justification.',
+  },
 );
 export const ProcurementQuotationExpired = defineError<{ quotationId: string }>(
   'PROCUREMENT_QUOTATION_EXPIRED',
-  { status: 422 },
+  { status: 422, message: 'Quotation {quotationId} has expired.' },
 );
 export const ProcurementOrderClosed = defineError<{ orderId: string }>('PROCUREMENT_ORDER_CLOSED', {
   status: 409,
+  message: 'Purchase order {orderId} is not open, so it cannot be changed, received or billed.',
 });
 export const ProcurementSupplierRequired = defineError<{ partyId?: string }>(
   'PROCUREMENT_SUPPLIER_REQUIRED',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.partyId
+        ? `Party ${p.partyId} is not an active supplier; give it the supplier role first.`
+        : 'A supplier is required.',
+  },
 );
 export const ProcurementSupplierBlocked = defineError<{ partyId: string }>(
   'PROCUREMENT_SUPPLIER_BLOCKED',
-  { status: 422 },
+  { status: 422, message: 'Supplier {partyId} is blocked.' },
 );
 
 export const requisitionApproved = defineEvent({

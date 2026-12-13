@@ -14,6 +14,7 @@ import {
   OrganizationRequired,
   PluginNotDependency,
   ValidationFailed,
+  ValueOutOfRange,
 } from './errors.js';
 import { createHttpHandler } from './http.js';
 import type { BetterAuthLike, HttpOptions } from './http.js';
@@ -98,6 +99,8 @@ export interface ServiceInfo {
   readonly permission: string;
   readonly kind: 'mutation' | 'query';
   readonly scope: 'organization' | 'global';
+  /** The permission must be held organization-wide. */
+  readonly organizationWide: boolean;
   readonly input: AnySchema;
   /** The HTTP endpoints that reach it, if any. */
   readonly endpoints: readonly { readonly method: string; readonly path: string }[];
@@ -302,6 +305,7 @@ export function createCore<const P extends readonly PluginDefinition[]>(
       service: state.service.name,
       input: undefined,
       tx: state.tx,
+      organizationWide: false,
     });
     return allowed === true;
   }
@@ -470,6 +474,7 @@ export function createCore<const P extends readonly PluginDefinition[]>(
       service: service.name,
       input: parsed,
       tx,
+      organizationWide: service.def.organizationWide === true,
     });
     if (allowed !== true) {
       throw new Forbidden({ permission: service.def.permission, service: service.name });
@@ -518,6 +523,10 @@ export function createCore<const P extends readonly PluginDefinition[]>(
     const code = pgErrorCode(err);
     if (code === '23505') return new Conflict({ reason: 'unique_violation' }, { cause: err });
     if (code === '23503') return new Conflict({ reason: 'foreign_key_violation' }, { cause: err });
+    // Out of range for the column: a client problem, never a 500. No value goes into params.
+    if (code === '22003') return new ValueOutOfRange({ reason: 'numeric' }, { cause: err });
+    if (code === '22008') return new ValueOutOfRange({ reason: 'datetime' }, { cause: err });
+    if (code === '22001') return new ValueOutOfRange({ reason: 'length' }, { cause: err });
     return err;
   }
 
@@ -653,6 +662,7 @@ export function createCore<const P extends readonly PluginDefinition[]>(
       permission: s.def.permission,
       kind: s.def.kind,
       scope: s.def.scope ?? 'organization',
+      organizationWide: s.def.organizationWide === true,
       input: s.def.input,
       endpoints: registry.endpoints
         .filter((e) => e.pluginId === s.pluginId && e.endpoint.service === s.key)

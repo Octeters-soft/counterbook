@@ -19,7 +19,12 @@ pnpm check
 ```
 
 `pnpm check` runs lint, the SPDX header check, the licence check, typecheck and tests. Integration
-tests need Docker (Testcontainers starts PostgreSQL).
+tests need Docker (Testcontainers starts PostgreSQL). Without Docker, point them at a PostgreSQL
+16+ server you run yourself; each test file gets its own database there:
+
+```bash
+COUNTERBOOK_TEST_DATABASE_URL=postgres://user@localhost:5432/postgres pnpm check
+```
 
 ## Pull requests
 

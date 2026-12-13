@@ -137,6 +137,8 @@ export interface PiiKeyStatus {
   readonly keys: readonly { readonly keyId: string; readonly values: number }[];
   /** `unkeyed` counts hashes without a key prefix (plain SHA-256 from the plaintext cipher). */
   readonly searchKeys: readonly { readonly searchKeyId: string; readonly values: number }[];
+  /** Live values in a format the cipher lists as stale; `rekey` rewrites them. */
+  readonly staleFormat: number;
 }
 
 export interface PiiRekeyResult {
@@ -156,6 +158,12 @@ export interface ServiceDefinition<
   readonly permission: string;
   readonly kind: 'mutation' | 'query';
   readonly scope?: 'organization' | 'global';
+  /**
+   * The permission must be held organization-wide: a grant at a scope, or a named scope, does not
+   * satisfy it. For services that act on the whole organization (its members, roles, settings),
+   * which a scope-limited holder must not reach.
+   */
+  readonly organizationWide?: boolean;
   handler(input: z.output<I>, ctx: ServiceContext): Promise<z.input<O>>;
 }
 

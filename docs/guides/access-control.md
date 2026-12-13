@@ -125,6 +125,14 @@ await core.api.platform.grant({ userId: 'user_2', roleId: clerk.id }, owner);
 - **No escalation.** Only the owner may grant a role beyond what they hold themselves, at the
   grant's scope or above, or widen a role beyond what they hold organization-wide
   (`PLATFORM_GRANT_ESCALATION`).
+- **Grants are administered where they are.** `grant` and `revoke` need `platform.grant.manage`
+  at the grant's scope or above, or organization-wide for an organization-wide grant. So a
+  branch admin grants and revokes inside their branch only, and `listGrants` shows them only
+  those grants. Revoking needs no hold on the role: it only takes access away.
+- **Organization administration needs an organization-wide grant.** Members, roles, scopes, API
+  clients, PII keys and approval rules belong to the whole organization, so their services are
+  `organizationWide`: a grant at a scope, or a scope named on the call, does not reach them.
+  Give real administrators their role organization-wide.
 - Plugins may suggest roles through `roleTemplatesPoint`; `installRoleTemplates` copies them
   into an organization and keeps any edits made since.
 - Every member may call `myAccess` to see their own permissions, for example to hide buttons.
@@ -157,7 +165,8 @@ await core.api.platform.grant({ userId: 'user_2', roleId: clerk.id, scopeId: nor
 - A grant at a scope covers it and everything under it, never its parent or siblings.
 - A call may name scopes (the `x-counterbook-scope: branch:<id>` header or `ctx.scopes`). Each must
   belong to the organization (`NOT_FOUND` otherwise) and be covered. A call that names none
-  needs the permission somewhere.
+  needs the permission somewhere, and the service narrows what it touches (section 7), unless
+  the service is `organizationWide`: then only an organization-wide grant counts.
 - `scopeDimension(type)` makes the scopes of an `asDimension` type the values of an accounting
   dimension, so a branch is set up once for access and for reporting.
 - An inactive scope (`updateScope({ active: false })`) keeps its history and grants and refuses
@@ -196,14 +205,19 @@ const { client, key } = await core.api.platform.createApiClient({ name: 'Shop sy
 await core.api.platform.grant({ clientId: client.id, roleId: clerk.id, scopeId: north.id }, owner);
 ```
 
-The client calls with `Authorization: Bearer oc_…`.
+The client calls with `Authorization: Bearer cbk_…`.
 
-- **Keys** look like `oc_<prefix>_<secret>`. Only a SHA-256 of the secret is stored; the prefix
+- **Keys** look like `cbk_<prefix>_<secret>`. Only a SHA-256 of the secret is stored; the prefix
   is shown in `listApiClients` so you can tell keys apart. A retry of `createApiClient` with the
-  same `id` returns the client with `key: null`.
-- **`rotateApiKey`** returns a new key, and the old one stops working at once. **`revokeApiClient`**
-  stops the client for good; its grants stay for the record and count for nothing. A client may
-  also have an `expiresAt`.
+  same `id` returns the client with `key: null`. Keys from 0.1 and 0.2 start with `oc_`; they
+  keep working until 1.0, and rotating one returns a `cbk_` key.
+- **`rotateApiKey`** returns a new key, and the old one stops working at once. The new key carries
+  every grant of the client, so the caller must hold what those grants give, each at its grant's
+  scope or above, as for `grant` (`PLATFORM_GRANT_ESCALATION` otherwise; the old key keeps
+  working). **`revokeApiClient`** stops the client for good; its grants stay for the record and
+  count for nothing. A client may also have an `expiresAt`.
+- **Client administration** (`createApiClient`, `rotateApiKey`, `revokeApiClient`,
+  `listApiClients`) needs `platform.client.manage` organization-wide.
 - **Grants** work as for members: organization-wide or at a scope, with the same escalation
   rule. `listGrants({ clientId })` shows them.
 - **A client never manages access.** Whatever its roles say, it does not hold `platform.*`
@@ -232,6 +246,22 @@ const reach = await reachableScopes(ctx, 'events-agency.booking.read');
 
 Both do nothing when platform is not installed, so a plugin can use them without making
 platform a hard dependency. `examples/industry-plugin-example` does this for bookings.
+
+A service that acts on the whole organization, such as its settings, declares
+`organizationWide: true`. The Authorizer then allows only a caller holding the permission
+organization-wide, whatever scopes the call names:
+
+```ts no-check
+configure: defineService({
+  permission: 'my-plugin.settings.manage',
+  kind: 'mutation',
+  organizationWide: true,
+  // …
+}),
+```
+
+A host that installs its own Authorizer receives the flag as `request.organizationWide` and must
+honour it.
 
 ## 8. Test that it holds
 
@@ -262,9 +292,9 @@ and what the suite does not see.
 
 | Code                          | Status | When                                                                                      |
 | ----------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `FORBIDDEN`                   | 403    | Not a member, or the permission is not held there                                         |
+| `FORBIDDEN`                   | 403    | Not a member, or the permission is not held there (or not organization-wide, when needed) |
 | `ORGANIZATION_REQUIRED`       | 400    | The call has no organization (no header, no active one)                                   |
-| `PLATFORM_GRANT_ESCALATION`   | 403    | Granting or widening beyond what you hold                                                 |
+| `PLATFORM_GRANT_ESCALATION`   | 403    | Granting, widening or rotating a client key beyond what you hold                          |
 | `PLATFORM_PERMISSION_UNKNOWN` | 422    | A role names a permission no plugin declares                                              |
 | `PLATFORM_NOT_MEMBER`         | 404    | Granting to, or removing, a user who is not a member                                      |
 | `PLATFORM_MEMBERS_EXTERNAL`   | 409    | Member services on the better-auth pathway                                                |

@@ -134,14 +134,51 @@ export function allocate(
 const INTEGER = /^-?\d+$/;
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 
+/** The largest amount a `bigint` column holds: 2^63 − 1 minor units. */
+export const MAX_AMOUNT = 9223372036854775807n;
+
+/**
+ * An integer amount in minor units, as a `bigint` or an integer string, within ±`MAX_AMOUNT` so it
+ * fits the `bigint` columns it is stored in. Anything larger fails validation on its own field.
+ */
 export function bigintAmount() {
-  return z.union([
-    z.bigint(),
-    z
-      .string()
-      .regex(INTEGER, 'Expected an integer string')
-      .transform((s) => BigInt(s)),
-  ]);
+  return z
+    .union([
+      z.bigint(),
+      z
+        .string()
+        .max(40, 'Expected an integer string')
+        .regex(INTEGER, 'Expected an integer string')
+        .transform((s) => BigInt(s)),
+    ])
+    .pipe(
+      z.bigint().min(-MAX_AMOUNT, 'Amount is too small').max(MAX_AMOUNT, 'Amount is too large'),
+    );
+}
+
+/**
+ * A decimal string that fits a `numeric(precision, scale)` column: at most `precision − scale`
+ * integer digits and `scale` fraction digits. Negative values only with `negative: true`.
+ */
+export function boundedDecimal(options: {
+  readonly precision: number;
+  readonly scale: number;
+  readonly negative?: boolean;
+}) {
+  const { precision, scale } = options;
+  const whole = precision - scale;
+  if (!Number.isInteger(whole) || whole < 1 || scale < 0) {
+    throw new Error(`boundedDecimal: invalid precision ${precision} and scale ${scale}`);
+  }
+  const sign = options.negative ? '-?' : '';
+  const fraction = scale > 0 ? `(\\.\\d{1,${scale}})?` : '';
+  const pattern = new RegExp(`^${sign}\\d{1,${whole}}${fraction}$`);
+  return z
+    .string()
+    .regex(
+      pattern,
+      `Expected a decimal with at most ${whole} integer and ${scale} fraction digits`,
+    );
 }
 
 export function decimal() {

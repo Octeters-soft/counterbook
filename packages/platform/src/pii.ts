@@ -6,6 +6,7 @@ import type { PiiCipher, PiiCipherContext } from '@counterbook/core';
 /** A stored value could not be decrypted: unknown key, or the data or its row binding changed. */
 export const PiiDecryptFailed = defineError<{ ref: string; keyId: string }>('PII_DECRYPT_FAILED', {
   status: 500,
+  message: 'Stored personal data could not be decrypted with key {keyId}.',
 });
 
 /** A key as the host supplies it: 32 bytes, or their base64 / base64url text. */
@@ -27,7 +28,13 @@ const KEY_ID = /^[a-z0-9-]{1,32}$/;
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-const FORMAT = 'v1.';
+/** The format new values are sealed in. */
+const FORMAT = 'v2.';
+/**
+ * The format 0.1 and 0.2 wrote, bound to the old project name. Still read, and rewritten by
+ * `platform.rekeyPii`; removed in 1.0.
+ */
+const LEGACY_FORMAT = 'v1.';
 const PLAINTEXT = 'plaintext';
 
 function keyBytes(kind: string, id: string, material: PiiKeyMaterial): Buffer {
@@ -69,11 +76,12 @@ function keyRing(
   return ring;
 }
 
-function aad(context: PiiCipherContext | undefined): Buffer {
+function aad(context: PiiCipherContext | undefined, format: string): Buffer {
   if (!context) {
     throw new Error('aesGcmCipher: a value must be encrypted with its row context');
   }
-  return Buffer.from(`opencore-pii:v1:${context.organizationId}:${context.ref}`, 'utf8');
+  const binding = format === LEGACY_FORMAT ? 'opencore-pii:v1' : 'counterbook-pii:v2';
+  return Buffer.from(`${binding}:${context.organizationId}:${context.ref}`, 'utf8');
 }
 
 /**
@@ -96,13 +104,14 @@ export function aesGcmCipher(options: AesGcmCipherOptions): PiiCipher {
   return {
     keyId: options.current,
     searchKeyId: options.search.current,
+    staleFormats: [LEGACY_FORMAT],
     encrypt(plaintext, context) {
       try {
         const iv = randomBytes(IV_BYTES);
         const cipher = createCipheriv('aes-256-gcm', currentKey, iv, {
           authTagLength: TAG_BYTES,
         });
-        cipher.setAAD(aad(context));
+        cipher.setAAD(aad(context, FORMAT));
         const body = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
         const sealed = Buffer.concat([iv, body, cipher.getAuthTag()]);
         return Promise.resolve(FORMAT + sealed.toString('base64url'));
@@ -114,14 +123,15 @@ export function aesGcmCipher(options: AesGcmCipherOptions): PiiCipher {
       if (keyId === PLAINTEXT) return Promise.resolve(encryptedValue);
       const fail = () => new PiiDecryptFailed({ ref: context?.ref ?? '', keyId });
       const key = keys.get(keyId);
-      if (!key || !encryptedValue.startsWith(FORMAT)) return Promise.reject(fail());
-      const sealed = Buffer.from(encryptedValue.slice(FORMAT.length), 'base64url');
+      const format = [FORMAT, LEGACY_FORMAT].find((f) => encryptedValue.startsWith(f));
+      if (!key || !format) return Promise.reject(fail());
+      const sealed = Buffer.from(encryptedValue.slice(format.length), 'base64url');
       if (sealed.length < IV_BYTES + TAG_BYTES) return Promise.reject(fail());
       try {
         const decipher = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, IV_BYTES), {
           authTagLength: TAG_BYTES,
         });
-        decipher.setAAD(aad(context));
+        decipher.setAAD(aad(context, format));
         decipher.setAuthTag(sealed.subarray(sealed.length - TAG_BYTES));
         const plain = Buffer.concat([
           decipher.update(sealed.subarray(IV_BYTES, sealed.length - TAG_BYTES)),
@@ -149,6 +159,7 @@ export function aesGcmCipher(options: AesGcmCipherOptions): PiiCipher {
 /** Platform is installed in production with no PII cipher. */
 export const PiiCipherRequired = defineError<{ option: string }>('PII_CIPHER_REQUIRED', {
   status: 500,
+  message: 'A PII cipher is required in production; set {option}.',
 });
 
 export interface PlatformPiiOptions {

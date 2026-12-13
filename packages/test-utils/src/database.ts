@@ -68,7 +68,7 @@ export async function createTestDatabase(args: {
     }
   });
 
-  const name = `oc_test_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+  const name = `cb_test_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
   await admin(adminUrl, async (client) => {
     for (let attempt = 0; ; attempt++) {
       try {

@@ -80,8 +80,9 @@ for dates. The client serializes them.
 
 ## Errors
 
-A call that the server refuses throws `ApiError`, with the server's `code`, `status`, `params`
-and `message` (a translation key such as `errors.PERIOD_CLOSED`):
+A call that the server refuses throws `ApiError`, with the server's `code`, `status`, `params`,
+`message` (an English sentence, for logs and developers) and `i18nKey` (a translation key such as
+`errors.PERIOD_CLOSED`, for text you show to users):
 
 ```ts
 import { createClient, isApiError } from 'counterbook/client';

@@ -34,7 +34,7 @@ import { z } from 'zod';
 /** Examplestan supplier lines must say how they are taxed, so the bill can be taxed. */
 export const ExamplestanTaxCategoryRequired = defineError<{ documentType: string }>(
   'EXAMPLESTAN_TAX_CATEGORY_REQUIRED',
-  { status: 422 },
+  { status: 422, message: 'Every {documentType} line needs a tax category in Examplestan.' },
 );
 
 export const nationalId = z.string().regex(/^EX-\d{6}$/, 'examplestan.national_id_format');

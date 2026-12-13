@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "site",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@counterbook-examples/site", "dev"],
+      "port": 4321
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@counterbook-examples/docs", "docs:dev"],
+      "port": 5173
+    }
+  ]
+}

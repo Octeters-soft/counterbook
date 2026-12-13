@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
+import { describeError } from './describe-error.js';
 import {
   Internal,
   isCounterbookError,
+  MethodNotAllowed,
   NotFound,
   Unauthenticated,
   ValidationFailed,
@@ -46,10 +48,10 @@ function match(route: Route, segments: readonly string[]): Record<string, string
   return params;
 }
 
-function json(status: number, body: unknown): Response {
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(toWireJson(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
+    headers: { 'content-type': 'application/json; charset=utf-8', ...headers },
   });
 }
 
@@ -86,13 +88,20 @@ export function createHttpHandler(args: {
       if (basePath.some((s, i) => segments[i] !== s)) throw new NotFound({});
       const rest = segments.slice(basePath.length);
       let found: { route: Route; params: Record<string, string> } | undefined;
+      const allowed = new Set<string>();
       for (const route of routes) {
-        if (route.method !== request.method) continue;
         const params = match(route, rest);
-        if (params) {
-          found = { route, params };
-          break;
+        if (!params) continue;
+        if (route.method !== request.method) {
+          allowed.add(route.method);
+          continue;
         }
+        found = { route, params };
+        break;
+      }
+      // The path exists under other methods: 405, before authentication, like a 404.
+      if (!found && allowed.size) {
+        throw new MethodNotAllowed({ method: request.method, allowed: [...allowed].sort() });
       }
       if (!found) throw new NotFound({});
 
@@ -127,10 +136,11 @@ export function createHttpHandler(args: {
       });
       return json(200, output ?? null);
     } catch (err) {
+      if (MethodNotAllowed.is(err)) {
+        return json(err.status, err.toJSON(), { allow: err.params.allowed.join(', ') });
+      }
       if (isCounterbookError(err)) return json(err.status, err.toJSON());
-      args.log.error('unhandled error in HTTP handler', {
-        error: err instanceof Error ? (err.stack ?? err.message) : String(err),
-      });
+      args.log.error('unhandled error in HTTP handler', { error: describeError(err) });
       return json(500, new Internal({}).toJSON());
     }
   };

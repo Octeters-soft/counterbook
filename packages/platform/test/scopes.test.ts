@@ -215,13 +215,120 @@ describe('scopes', () => {
       scopeId: s.a1.id,
       roleKey: 'reader',
     });
+    // Grants are administered where they are: not at a sibling branch, not organization-wide.
     await expect(
       p.grant({ userId: 'di', roleId: reader.id, scopeId: s.b.id }, cy),
-    ).rejects.toMatchObject({ code: 'PLATFORM_GRANT_ESCALATION' });
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(p.grant({ userId: 'di', roleId: reader.id }, cy)).rejects.toMatchObject({
-      code: 'PLATFORM_GRANT_ESCALATION',
+      code: 'FORBIDDEN',
     });
+    // Inside their branch, still only what they hold.
+    const writer = await p.createRole(
+      { key: 'writer', name: 'Writer', permissions: ['item.write'] },
+      s.owner,
+    );
+    await expect(
+      p.grant({ userId: 'di', roleId: writer.id, scopeId: s.a1.id }, cy),
+    ).rejects.toMatchObject({ code: 'PLATFORM_GRANT_ESCALATION' });
     expect(await p.listGrants({ scopeId: s.a1.id }, s.owner)).toHaveLength(1);
+  });
+
+  it('lets a scoped manager revoke and list only the grants at their scope or below', async () => {
+    const s = await tree();
+    const p = t.core.api.platform;
+    for (const userId of ['cy', 'di', 'ed']) await p.addMember({ userId }, s.owner);
+    const manager = await p.createRole(
+      {
+        key: 'manager',
+        name: 'Manager',
+        permissions: ['platform.grant.manage', 'platform.access.read'],
+      },
+      s.owner,
+    );
+    const reader = await p.createRole(
+      { key: 'reader', name: 'Reader', permissions: ['item.read'] },
+      s.owner,
+    );
+    const own = await p.grant({ userId: 'cy', roleId: manager.id, scopeId: s.a.id }, s.owner);
+    const atDesk = await p.grant({ userId: 'di', roleId: reader.id, scopeId: s.a1.id }, s.owner);
+    const atB = await p.grant({ userId: 'di', roleId: reader.id, scopeId: s.b.id }, s.owner);
+    const orgWide = await p.grant({ userId: 'ed', roleId: reader.id }, s.owner);
+    const cy = s.as('cy');
+
+    const listed = await p.listGrants({}, cy);
+    expect(listed.map((g) => g.id).sort()).toEqual([own.id, atDesk.id].sort());
+
+    await expect(p.revoke({ grantId: orgWide.id }, cy)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(p.revoke({ grantId: atB.id }, cy)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(await p.revoke({ grantId: atDesk.id }, cy)).toEqual({ ok: true });
+    expect(await p.revoke({ grantId: atDesk.id }, cy)).toEqual({ ok: true });
+    const left = await p.listGrants({}, s.owner);
+    expect(left.map((g) => g.id).sort()).toEqual([own.id, atB.id, orgWide.id].sort());
+  });
+
+  it('marks exactly the organization administration services as organization-wide', () => {
+    const flagged = t.core
+      .services()
+      .filter((x) => x.pluginId === 'platform' && x.organizationWide)
+      .map((x) => x.key)
+      .sort();
+    expect(flagged).toEqual(
+      [
+        'addMember',
+        'removeMember',
+        'transferOwnership',
+        'createRole',
+        'updateRole',
+        'deleteRole',
+        'installRoleTemplates',
+        'createApiClient',
+        'rotateApiKey',
+        'revokeApiClient',
+        'listApiClients',
+        'createScope',
+        'updateScope',
+        'moveScope',
+        'piiKeyStatus',
+        'rekeyPii',
+        'createApprovalRule',
+        'updateApprovalRule',
+        'deactivateApprovalRule',
+        'listApprovalRules',
+        'previewApprovalRule',
+        'listApprovalRequests',
+        'escalateApprovals',
+      ].sort(),
+    );
+  });
+
+  it('keeps organization administration from a scoped grant, named scope or not', async () => {
+    const s = await tree();
+    const p = t.core.api.platform;
+    await p.addMember({ userId: 'cy' }, s.owner);
+    const admin = await p.createRole(
+      {
+        key: 'admin',
+        name: 'Admin',
+        permissions: ['platform.scope.manage', 'platform.role.manage', 'platform.member.manage'],
+      },
+      s.owner,
+    );
+    await p.grant({ userId: 'cy', roleId: admin.id, scopeId: s.a.id }, s.owner);
+    for (const cy of [s.as('cy'), s.as('cy', [{ type: 'branch', id: s.a.id }])]) {
+      await expect(p.moveScope({ scopeId: s.b.id, parentId: s.r.id }, cy)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      await expect(p.updateRole({ roleId: admin.id, permissions: [] }, cy)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      await expect(p.addMember({ userId: 'zed' }, cy)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+    }
+    await p.grant({ userId: 'cy', roleId: admin.id }, s.owner);
+    expect(await p.addMember({ userId: 'zed' }, s.as('cy'))).toMatchObject({ userId: 'zed' });
   });
 
   it('moves a scope with its subtree, refusing cycles, and access follows', async () => {

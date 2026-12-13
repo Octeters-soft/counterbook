@@ -8,7 +8,7 @@ import {
   ValidationFailed,
 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { allocate, Decimal } from '@counterbook/core/money';
+import { Decimal, allocate, boundedDecimal } from '@counterbook/core/money';
 import { ledgerRef } from '@counterbook/ledger';
 import { partyRef } from '@counterbook/party';
 import type { PartyOutput } from '@counterbook/party';
@@ -126,7 +126,10 @@ export function opposite(side: BalanceSide): BalanceSide {
   return side === 'dr' ? 'cr' : 'dr';
 }
 
-const DecimalString = z.string().regex(/^\d+(\.\d+)?$/);
+/** A quantity or unit price: up to 14 integer and 12 fraction digits. */
+const DecimalString = boundedDecimal({ precision: 26, scale: 12 });
+/** A rate or percentage: up to 6 integer and 12 fraction digits. */
+const RateString = boundedDecimal({ precision: 18, scale: 12 });
 const NonNegative = Amount.refine((v) => v >= 0n, 'Must not be negative');
 const Positive = Amount.refine((v) => v > 0n, 'Must be positive');
 const Ref = z.object({ type: z.string().min(1).max(128), id: z.string().min(1).max(128) });
@@ -156,7 +159,7 @@ const ManualTaxLineInput = z.object({
   code: z.string().min(1).max(64),
   account: AccountRefInput,
   amount: Positive,
-  rate: DecimalString.optional(),
+  rate: RateString.optional(),
   base: NonNegative.optional(),
   lineNo: z.number().int().min(1).optional(),
   recoverable: z.boolean().optional(),
@@ -165,7 +168,7 @@ type ManualTax = z.output<typeof ManualTaxLineInput>;
 
 const RetentionInput = z
   .object({
-    percent: DecimalString.optional(),
+    percent: RateString.optional(),
     amount: NonNegative.optional(),
     base: z.enum(['net', 'gross']).optional(),
     account: AccountRefInput.optional(),

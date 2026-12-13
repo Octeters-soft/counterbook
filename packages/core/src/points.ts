@@ -19,6 +19,11 @@ export interface AuthorizationRequest {
   readonly service: string;
   readonly input: unknown;
   readonly tx: DbTransaction;
+  /**
+   * Set when the service declares `organizationWide`: allow only a principal holding `permission`
+   * organization-wide, whatever scopes the call names. Authorizers with scoped grants must honour it.
+   */
+  readonly organizationWide?: boolean;
 }
 
 export interface Authorizer {
@@ -91,6 +96,11 @@ export interface PiiCipher {
    * keys), so search keeps working while a rotation runs. Default: `[lookupHash(normalized)]`.
    */
   lookupHashes?(normalized: string): Promise<readonly string[]>;
+  /**
+   * Prefixes of stored values in an older format this cipher still reads. `ctx.pii.rekey`
+   * rewrites such values even under the current key, and `keyStatus` counts them.
+   */
+  readonly staleFormats?: readonly string[];
 }
 
 export const numberingProviderPoint = extensionPoint<NumberingProvider>('core.numberingProvider', {

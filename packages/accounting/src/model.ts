@@ -9,193 +9,320 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export type CashFlowCategory = (typeof CASH_FLOW_CATEGORIES)[number];
 export type PeriodState = (typeof PERIOD_STATES)[number];
 
-export const AccountingNotSetUp = defineError('ACCOUNTING_NOT_SET_UP', { status: 409 });
+export const AccountingNotSetUp = defineError('ACCOUNTING_NOT_SET_UP', {
+  status: 409,
+  message:
+    'Accounting has not been set up for this organization yet. Run the accounting setup first.',
+});
 export const AccountingSettingsLocked = defineError<{ field: string }>(
   'ACCOUNTING_SETTINGS_LOCKED',
-  { status: 409 },
+  {
+    status: 409,
+    message:
+      'The accounting setting {field} cannot be changed because entries have already been posted.',
+  },
 );
 export const AccountingFiscalYearInvalid = defineError<{ reason: string }>(
   'ACCOUNTING_FISCAL_YEAR_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The fiscal year definition is invalid ({reason}).' },
 );
 export const AccountingPeriodNotFound = defineError<{ date: string }>(
   'ACCOUNTING_PERIOD_NOT_FOUND',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'No fiscal period covers the date {date}. Create the fiscal year that contains it first.',
+  },
 );
 export const AccountingPeriodOrder = defineError<{ periodId: string; blockingPeriodId: string }>(
   'ACCOUNTING_PERIOD_ORDER',
-  { status: 409 },
+  {
+    status: 409,
+    message:
+      'Period {periodId} cannot be closed while the earlier period {blockingPeriodId} is still open. Close the earlier period first.',
+  },
 );
 export const PeriodClosed = defineError<{ date: string; periodId: string; state: string }>(
   'PERIOD_CLOSED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The date {date} falls in period {periodId}, which is {state}. Use a date in an open period.',
+  },
 );
 export const AccountingFutureDate = defineError<{ date: string; latest: string }>(
   'ACCOUNTING_FUTURE_DATE',
-  { status: 422 },
+  {
+    status: 422,
+    message: 'The date {date} is too far in the future; the latest allowed date is {latest}.',
+  },
 );
 export const AccountingBackdateLimit = defineError<{ date: string; earliest: string }>(
   'ACCOUNTING_BACKDATE_LIMIT',
-  { status: 422 },
+  {
+    status: 422,
+    message: 'The date {date} is too far in the past; the earliest allowed date is {earliest}.',
+  },
 );
 export const CurrencyNotSupported = defineError<{ currency: string; functional: string }>(
   'CURRENCY_NOT_SUPPORTED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The currency {currency} is not supported; only the functional currency {functional} can be used.',
+  },
 );
 export const AccountingAccountNotFound = defineError<{ account: string }>(
   'ACCOUNTING_ACCOUNT_NOT_FOUND',
-  { status: 404 },
+  { status: 404, message: 'The account {account} was not found.' },
 );
 export const AccountingAccountInactive = defineError<{ accountId: string }>(
   'ACCOUNTING_ACCOUNT_INACTIVE',
-  { status: 422 },
+  { status: 422, message: 'The account {accountId} is inactive and cannot be posted to.' },
 );
 export const AccountingAccountIsGroup = defineError<{ accountId: string }>(
   'ACCOUNTING_ACCOUNT_IS_GROUP',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The account {accountId} is a group account and cannot be posted to. Use one of its child accounts.',
+  },
 );
 export const AccountingAccountInUse = defineError<{ accountId: string; field: string }>(
   'ACCOUNTING_ACCOUNT_IN_USE',
-  { status: 409 },
+  {
+    status: 409,
+    message:
+      'The {field} of account {accountId} cannot be changed because the account already has postings.',
+  },
 );
 export const AccountingAccountParentInvalid = defineError<{ accountId: string; reason: string }>(
   'ACCOUNTING_ACCOUNT_PARENT_INVALID',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The parent of account {accountId} is invalid ({reason}). The parent must be an existing group account.',
+  },
 );
 export const AccountingSubtypeNotAllowed = defineError<{
   subtype: string;
   type?: string;
   reason: string;
-}>('ACCOUNTING_SUBTYPE_NOT_ALLOWED', { status: 422 });
+}>('ACCOUNTING_SUBTYPE_NOT_ALLOWED', {
+  status: 422,
+  message: (p) =>
+    p.subtype
+      ? `The account subtype ${p.subtype} is not allowed here (${p.reason}).`
+      : `This account needs a subtype that is not set (${p.reason}).`,
+});
 export const AccountingCoaAlreadyApplied = defineError<{ applied: string; requested: string }>(
   'ACCOUNTING_COA_ALREADY_APPLIED',
-  { status: 409 },
+  {
+    status: 409,
+    message:
+      'The chart of accounts template {applied} is already applied, so {requested} cannot be applied.',
+  },
 );
 export const AccountingCoaTemplateInvalid = defineError<{ templateId: string; reason: string }>(
   'ACCOUNTING_COA_TEMPLATE_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The chart of accounts template {templateId} is invalid: {reason}.' },
 );
 export const AccountingMappingMissing = defineError<{ key: string }>('ACCOUNTING_MAPPING_MISSING', {
   status: 422,
+  message: 'No account is mapped to {key}. Map an account to it first.',
 });
 export const AccountingMappingAmbiguous = defineError<{ key: string; accountIds: string[] }>(
   'ACCOUNTING_MAPPING_AMBIGUOUS',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'More than one account is mapped to {key} ({accountIds}). Give dimensions that select only one.',
+  },
 );
 export const AccountingMappingKeyUnknown = defineError<{ key: string }>(
   'ACCOUNTING_MAPPING_KEY_UNKNOWN',
-  { status: 422 },
+  { status: 422, message: 'The account mapping key {key} is not known.' },
 );
 export const AccountingPartyRequired = defineError<{ accountId: string }>(
   'ACCOUNTING_PARTY_REQUIRED',
-  { status: 422 },
+  { status: 422, message: 'The account {accountId} needs a party on every line that posts to it.' },
 );
 export const AccountingPartyNotAllowed = defineError<{ accountId: string }>(
   'ACCOUNTING_PARTY_NOT_ALLOWED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The account {accountId} does not track parties, so a line posting to it cannot name one.',
+  },
 );
 export const AccountingPartyRoleMissing = defineError<{ partyId: string; role: string }>(
   'ACCOUNTING_PARTY_ROLE_MISSING',
-  { status: 422 },
+  { status: 422, message: 'The party {partyId} does not have the role {role}.' },
 );
 export const AccountingPartyBlocked = defineError<{ partyId: string }>('ACCOUNTING_PARTY_BLOCKED', {
   status: 422,
+  message: 'The party {partyId} is blocked and cannot be used in new postings.',
 });
 export const AccountingDimensionUnknown = defineError<{ key: string }>(
   'ACCOUNTING_DIMENSION_UNKNOWN',
-  { status: 422 },
+  { status: 422, message: 'The dimension {key} is not known.' },
 );
 export const AccountingDimensionValueInvalid = defineError<{ key: string; values: string[] }>(
   'ACCOUNTING_DIMENSION_VALUE_INVALID',
-  { status: 422 },
+  { status: 422, message: 'These values are not valid for the dimension {key}: {values}.' },
 );
 export const AccountingDimensionRequired = defineError<{ key: string; accountId: string }>(
   'ACCOUNTING_DIMENSION_REQUIRED',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.accountId
+        ? `The dimension ${p.key} is required for account ${p.accountId}.`
+        : `The dimension ${p.key} is required.`,
+  },
 );
 export const AccountingDimensionForbidden = defineError<{ key: string; accountId: string }>(
   'ACCOUNTING_DIMENSION_FORBIDDEN',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.accountId
+        ? `The dimension ${p.key} is not allowed for account ${p.accountId}.`
+        : `The dimension ${p.key} is not allowed here.`,
+  },
 );
 export const AccountingDimensionKeyTaken = defineError<{ key: string }>(
   'ACCOUNTING_DIMENSION_KEY_TAKEN',
-  { status: 409 },
+  { status: 409, message: 'A dimension with the key {key} already exists.' },
 );
 export const AccountingUnbalanced = defineError<{ debit: string; credit: string }>(
   'ACCOUNTING_UNBALANCED',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The entry does not balance: debits are {debit} and credits are {credit}. Debits must equal credits and no line may be zero.',
+  },
 );
 export const AccountingInvalidState = defineError<{
   documentId: string;
   status: string;
   action: string;
-}>('ACCOUNTING_INVALID_STATE', { status: 409 });
+}>('ACCOUNTING_INVALID_STATE', {
+  status: 409,
+  message: 'Cannot {action} {documentId} because it is {status}.',
+});
 export const AccountingAlreadyPosted = defineError<{ reference: string }>(
   'ACCOUNTING_ALREADY_POSTED',
-  { status: 409 },
+  { status: 409, message: 'An entry with the reference {reference} has already been posted.' },
 );
 export const AccountingPostingRuleMissing = defineError<{ source: string }>(
   'ACCOUNTING_POSTING_RULE_MISSING',
-  { status: 422 },
+  { status: 422, message: 'No posting rule is registered for the source {source}.' },
 );
 export const AccountingPostingRuleConflict = defineError<{ source: string; rules: string[] }>(
   'ACCOUNTING_POSTING_RULE_CONFLICT',
-  { status: 500 },
+  {
+    status: 500,
+    message: 'More than one posting rule is registered for the source {source} ({rules}).',
+  },
 );
 export const AccountingGlWriteOutsideAccounting = defineError<{ reference: string }>(
   'ACCOUNTING_GL_WRITE_OUTSIDE_ACCOUNTING',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The general ledger posting {reference} was not made through accounting. Post it through the accounting services instead.',
+  },
 );
 export const AccountingOverAllocation = defineError<{
   account: string;
   outstanding?: string;
   requested?: string;
-}>('ACCOUNTING_OVER_ALLOCATION', { status: 422 });
+}>('ACCOUNTING_OVER_ALLOCATION', {
+  status: 422,
+  message: (p) =>
+    p.requested !== undefined && p.outstanding !== undefined
+      ? `Cannot allocate ${p.requested} against ${p.account}; only ${p.outstanding} is outstanding.`
+      : `The amount allocated against ${p.account} is more than is outstanding.`,
+});
 export const AccountingCreditLimitExceeded = defineError<{
   partyId: string;
   limit: string;
   exposure: string;
-}>('ACCOUNTING_CREDIT_LIMIT_EXCEEDED', { status: 422 });
+}>('ACCOUNTING_CREDIT_LIMIT_EXCEEDED', {
+  status: 422,
+  message:
+    'This would take the exposure of party {partyId} to {exposure}, over its credit limit of {limit}.',
+});
 export const AccountingTaxProviderMissing = defineError<{
   kind: 'tax' | 'withholding';
   providerId?: string;
-}>('ACCOUNTING_TAX_PROVIDER_MISSING', { status: 422 });
+}>('ACCOUNTING_TAX_PROVIDER_MISSING', {
+  status: 422,
+  message: (p) =>
+    p.providerId
+      ? `The ${p.kind} provider ${p.providerId} is not installed.`
+      : `No ${p.kind} provider is configured. Set one in the accounting settings.`,
+});
 export const AccountingTaxResultInvalid = defineError<{ providerId: string; reason: string }>(
   'ACCOUNTING_TAX_RESULT_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The tax provider {providerId} returned an invalid result: {reason}.' },
 );
 export const AccountingAllocationInvalid = defineError<{ reason: string }>(
   'ACCOUNTING_ALLOCATION_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The allocation is invalid ({reason}).' },
 );
 export const AccountingChequeInvalidTransition = defineError<{
   chequeId: string;
   from: string;
   to: string;
-}>('ACCOUNTING_CHEQUE_INVALID_TRANSITION', { status: 422 });
+}>('ACCOUNTING_CHEQUE_INVALID_TRANSITION', {
+  status: 422,
+  message: 'Cheque {chequeId} cannot move from {from} to {to}.',
+});
 export const AccountingReconciliationMismatch = defineError<{
   statementBalance: string;
   computed: string;
-}>('ACCOUNTING_RECONCILIATION_MISMATCH', { status: 422 });
+}>('ACCOUNTING_RECONCILIATION_MISMATCH', {
+  status: 422,
+  message:
+    'The reconciliation does not match: the statement shows {statementBalance} but the computed amount is {computed}.',
+});
 export const AccountingPettyCashInvalid = defineError<{ fundId: string; reason: string }>(
   'ACCOUNTING_PETTY_CASH_INVALID',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.fundId
+        ? `The petty cash fund ${p.fundId} cannot be used this way (${p.reason}).`
+        : `The petty cash fund is invalid (${p.reason}).`,
+  },
 );
 export const AccountingGuaranteeInvalid = defineError<{ guaranteeId: string; reason: string }>(
   'ACCOUNTING_GUARANTEE_INVALID',
-  { status: 422 },
+  {
+    status: 422,
+    message: (p) =>
+      p.guaranteeId
+        ? `The guarantee ${p.guaranteeId} is not valid for this action (${p.reason}).`
+        : `The guarantee is invalid (${p.reason}).`,
+  },
 );
 export const AccountingRetentionInvalid = defineError<{ documentId: string; reason: string }>(
   'ACCOUNTING_RETENTION_INVALID',
-  { status: 422 },
+  { status: 422, message: 'The retention on {documentId} is invalid ({reason}).' },
 );
 export const AccountingYearNotReady = defineError<{ fiscalYearId: string; reason: string }>(
   'ACCOUNTING_YEAR_NOT_READY',
-  { status: 422 },
+  { status: 422, message: 'The fiscal year {fiscalYearId} is not ready to close ({reason}).' },
 );
 export const AccountingOpeningPartyDefaultAccount = defineError<{ accountId: string }>(
   'ACCOUNTING_OPENING_PARTY_DEFAULT_ACCOUNT',
-  { status: 422 },
+  {
+    status: 422,
+    message:
+      'The account {accountId} tracks parties, so it cannot take a general opening balance. Enter its opening balances per party instead.',
+  },
 );
 
 export interface DimensionProvider {

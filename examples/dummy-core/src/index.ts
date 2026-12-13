@@ -33,10 +33,12 @@ export const contactValidators = extensionPoint<ContactValidator>('dummy.contact
 
 export const ContactNotFound = defineError<{ id: string }>('DUMMY_CONTACT_NOT_FOUND', {
   status: 404,
+  message: 'Contact {id} was not found.',
 });
 
 export const ContactInvalid = defineError<{ problems: string[] }>('DUMMY_CONTACT_INVALID', {
   status: 422,
+  message: 'The contact is not valid: {problems}.',
 });
 
 // Events carry no personal data: version 2 dropped the name.

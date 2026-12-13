@@ -386,7 +386,7 @@ describe('approvals on real documents', () => {
     expect(rows.rows.length).toBeGreaterThan(0);
     for (const row of rows.rows) {
       expect(row.encryption_key_id).toBe('demo-k1');
-      expect(row.encrypted_value).toMatch(/^v1\./);
+      expect(row.encrypted_value).toMatch(/^v2\./);
       expect(row.encrypted_value).not.toContain('example.com');
       expect(row.encrypted_value).not.toContain('123456784');
       if (row.lookup_hash !== null) expect(row.lookup_hash).toMatch(/^demo-s1:/);

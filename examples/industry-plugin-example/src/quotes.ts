@@ -28,7 +28,7 @@ export const quoteChecksPoint = extensionPoint<SubmissionCheck>('events-agency.s
 
 export const QuoteInvalid = defineError<{ quoteId: string; reason: string }>(
   'EVENTS_AGENCY_QUOTE_INVALID',
-  { status: 409 },
+  { status: 409, message: 'Quote {quoteId} cannot be changed this way: {reason}.' },
 );
 
 export const quoteSubmitted = defineEvent({

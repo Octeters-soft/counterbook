@@ -15,11 +15,12 @@ export interface VerifyingCore {
   };
 }
 
-const BEARER = /^Bearer\s+(oc_\S+)\s*$/i;
+/** `cbk_…`, or `oc_…` as 0.1 and 0.2 issued until 1.0. */
+const BEARER = /^Bearer\s+((?:cbk|oc)_\S+)\s*$/i;
 
 /**
  * Core's `resolveCallContext` with API keys: a request carrying
- * `Authorization: Bearer oc_…` is its API client, in the client's own organization; any other
+ * `Authorization: Bearer cbk_…` is its API client, in the client's own organization; any other
  * request goes to the identity. An unknown, revoked or expired key, or an organization header
  * naming another organization, gives null (401). The core may be passed as a function, since
  * the core is created with this resolver.

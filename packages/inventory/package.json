@@ -55,7 +55,6 @@
     "@counterbook/core": "workspace:*",
     "@counterbook/item": "workspace:*",
     "@counterbook/ledger": "workspace:*",
-    "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -67,7 +66,8 @@
     "fast-check": "^4.11.0",
     "pg": "^8.23.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "drizzle-orm": "^0.45.4"
   },
   "nx": {
     "targets": {
@@ -84,5 +84,8 @@
         ]
       }
     }
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.4"
   }
 }

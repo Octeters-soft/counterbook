@@ -127,7 +127,7 @@ describe.each([
     const made = await o.ok('/platform/api-clients', { name: 'Integration' });
     const client = made.client as { id: string; keyPrefix: string };
     const key = made.key as string;
-    expect(key).toMatch(new RegExp(`^oc_${client.keyPrefix}_`));
+    expect(key).toMatch(new RegExp(`^cbk_${client.keyPrefix}_[A-Za-z0-9_-]{43}$`));
     // Only a hash is stored: the secret appears nowhere in the client's row.
     const stored = await w.t.pool.query<{ row: string }>(
       `SELECT row_to_json(c)::text AS row FROM cb_platform.api_client c WHERE id = $1`,
@@ -223,9 +223,90 @@ describe.each([
         { actor: { type: 'user', userId: ownerId }, organizationId: o.organizationId },
       ),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    const forged = `oc_${(rotated.client as { keyPrefix: string }).keyPrefix}_${'A'.repeat(43)}`;
-    for (const bad of [forged, 'oc_short_key', `oc_${'a'.repeat(12)}_${'B'.repeat(43)}`]) {
+    const prefix = (rotated.client as { keyPrefix: string }).keyPrefix;
+    for (const bad of [
+      `cbk_${prefix}_${'A'.repeat(43)}`,
+      `oc_${prefix}_${'A'.repeat(43)}`,
+      'cbk_short_key',
+      `cbk_${'a'.repeat(12)}_${'B'.repeat(43)}`,
+      second.replace(/^cbk_/, 'xx_'),
+    ]) {
       expect((await w.withKey(bad, '/suite/touch', {})).status, bad).toBe(401);
     }
+  });
+
+  it('rotates a key only for someone holding what the client holds', async () => {
+    const o = await setup();
+    const managers = await o.ok('/platform/roles', {
+      key: 'client-manager',
+      name: 'Client manager',
+      permissions: ['platform.client.manage'],
+    });
+    const made = await o.ok('/platform/api-clients', { name: 'Integration' });
+    const client = made.client as { id: string; rotatedAt: string | null };
+    const key = made.key as string;
+    await o.ok('/platform/grants', { clientId: client.id, roleId: o.writer.id });
+    const bob = await w.addMember(o.organizationId, 'ada', 'bob');
+    await o.ok('/platform/grants', { userId: bob, roleId: managers.id });
+
+    // bob manages clients but does not hold suite.*: the rotated key would hand it to him.
+    const refused = await o.as('bob', '/platform/api-clients/rotate', { clientId: client.id });
+    expect(refused.status).toBe(403);
+    expect(refused.body.code).toBe('PLATFORM_GRANT_ESCALATION');
+    expect((refused.body.params as { permissions: string[] }).permissions).toContain('suite.write');
+    expect((await w.withKey(key, '/suite/touch', {})).status).toBe(200);
+    const listed = (await o.ok('/platform/api-clients/list', {})) as unknown as {
+      rotatedAt: string | null;
+    }[];
+    expect(listed[0]?.rotatedAt).toBeNull();
+
+    // Revoking only takes access away, so it needs no hold on the client's grants.
+    const other = await o.ok('/platform/api-clients', { name: 'Other' });
+    await o.ok('/platform/grants', {
+      clientId: (other.client as { id: string }).id,
+      roleId: o.writer.id,
+    });
+    const revoked = await o.as('bob', '/platform/api-clients/revoke', {
+      clientId: (other.client as { id: string }).id,
+    });
+    expect(revoked.status).toBe(200);
+
+    // Holding the client's permissions where its grant is lets him rotate.
+    await o.ok('/platform/grants', { userId: bob, roleId: o.writer.id });
+    const rotated = await o.as('bob', '/platform/api-clients/rotate', { clientId: client.id });
+    expect(rotated.status).toBe(200);
+    expect((await w.withKey(key, '/suite/touch', {})).status).toBe(401);
+    expect((await w.withKey(rotated.body.key as string, '/suite/touch', {})).status).toBe(200);
+  });
+
+  it('checks a scoped client grant at its scope', async () => {
+    const o = await setup();
+    const managers = await o.ok('/platform/roles', {
+      key: 'client-manager',
+      name: 'Client manager',
+      permissions: ['platform.client.manage'],
+    });
+    const made = await o.ok('/platform/api-clients', { name: 'North sync' });
+    const clientId = (made.client as { id: string }).id;
+    await o.ok('/platform/grants', { clientId, roleId: o.writer.id, scopeId: o.north.id });
+    const cy = await w.addMember(o.organizationId, 'ada', 'cy');
+    await o.ok('/platform/grants', { userId: cy, roleId: managers.id });
+    await o.ok('/platform/grants', { userId: cy, roleId: o.writer.id, scopeId: o.south.id });
+    expect((await o.as('cy', '/platform/api-clients/rotate', { clientId })).status).toBe(403);
+    await o.ok('/platform/grants', { userId: cy, roleId: o.writer.id, scopeId: o.north.id });
+    expect((await o.as('cy', '/platform/api-clients/rotate', { clientId })).status).toBe(200);
+  });
+
+  it('still accepts a key in the form 0.2 issued, and rotates it to the new form', async () => {
+    const o = await setup();
+    const made = await o.ok('/platform/api-clients', { name: 'Legacy' });
+    const clientId = (made.client as { id: string }).id;
+    await o.ok('/platform/grants', { clientId, roleId: o.writer.id });
+    // Only the prefix and the secret's hash are stored, so 0.2's `oc_` key differs by its start.
+    const legacy = (made.key as string).replace(/^cbk_/, 'oc_');
+    expect((await w.withKey(legacy, '/suite/touch', {})).status).toBe(200);
+    const rotated = await o.ok('/platform/api-clients/rotate', { clientId });
+    expect(rotated.key).toMatch(/^cbk_/);
+    expect((await w.withKey(legacy, '/suite/touch', {})).status).toBe(401);
   });
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { Conflict, defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { allocate, Decimal } from '@counterbook/core/money';
+import { Decimal, allocate, boundedDecimal } from '@counterbook/core/money';
 import { ledgerRef } from '@counterbook/ledger';
 import { createHash } from 'node:crypto';
 import { and, asc, eq } from 'drizzle-orm';
@@ -27,7 +27,8 @@ import {
   tradeTotals,
 } from './trade.js';
 
-const DecimalString = z.string().regex(/^\d+(\.\d+)?$/);
+/** A percentage: up to 6 integer and 12 fraction digits. */
+const DecimalString = boundedDecimal({ precision: 18, scale: 12 });
 
 function percentOf(base: bigint, percent: string): bigint {
   const pct = new Decimal(percent);
