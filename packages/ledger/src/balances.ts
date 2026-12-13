@@ -113,13 +113,15 @@ export async function readBalances(tx: DbTransaction, q: BalanceQuery): Promise<
   const r = dailyBalance;
   const p = posting;
   const e = holdLine;
+  // Every arm of the union names its computed fields the same way: drizzle-orm 1.0 reads the
+  // subquery's fields from them, and refuses a raw SQL field without an alias.
   const x = tx
     .select({
       account: grouped(r.account, q),
       asset: r.asset,
-      posted: r.postedAmount,
-      pendingIn: r.pendingInAmount,
-      pendingOut: r.pendingOutAmount,
+      posted: sql<string>`${r.postedAmount}`.as('posted'),
+      pendingIn: sql<string>`${r.pendingInAmount}`.as('pending_in'),
+      pendingOut: sql<string>`${r.pendingOutAmount}`.as('pending_out'),
     })
     .from(r)
     .where(and(...filters(r, q), q.asOf ? lte(r.day, q.asOf) : undefined))
@@ -128,9 +130,9 @@ export async function readBalances(tx: DbTransaction, q: BalanceQuery): Promise<
         .select({
           account: grouped(p.account, q),
           asset: p.asset,
-          posted: sql<string>`${p.amount}::numeric`,
-          pendingIn: sql<string>`0`,
-          pendingOut: sql<string>`0`,
+          posted: sql<string>`${p.amount}::numeric`.as('posted'),
+          pendingIn: sql<string>`0`.as('pending_in'),
+          pendingOut: sql<string>`0`.as('pending_out'),
         })
         .from(p)
         .crossJoin(c)
@@ -147,9 +149,13 @@ export async function readBalances(tx: DbTransaction, q: BalanceQuery): Promise<
         .select({
           account: grouped(e.account, q),
           asset: e.asset,
-          posted: sql<string>`0`,
-          pendingIn: sql<string>`CASE WHEN ${e.direction} = 'in' THEN ${e.amount} ELSE 0 END`,
-          pendingOut: sql<string>`CASE WHEN ${e.direction} = 'out' THEN ${e.amount} ELSE 0 END`,
+          posted: sql<string>`0`.as('posted'),
+          pendingIn: sql<string>`CASE WHEN ${e.direction} = 'in' THEN ${e.amount} ELSE 0 END`.as(
+            'pending_in',
+          ),
+          pendingOut: sql<string>`CASE WHEN ${e.direction} = 'out' THEN ${e.amount} ELSE 0 END`.as(
+            'pending_out',
+          ),
         })
         .from(e)
         .crossJoin(c)
@@ -197,7 +203,7 @@ export async function readDimensionBalances(
           .select({
             account: grouped(dailyBalanceByDimension.account, q),
             asset: dailyBalanceByDimension.asset,
-            posted: dailyBalanceByDimension.postedAmount,
+            posted: sql<string>`${dailyBalanceByDimension.postedAmount}`.as('posted'),
           })
           .from(dailyBalanceByDimension)
           .where(
@@ -213,7 +219,7 @@ export async function readDimensionBalances(
               .select({
                 account: grouped(p.account, q),
                 asset: p.asset,
-                posted: sql<string>`${p.amount}::numeric`,
+                posted: sql<string>`${p.amount}::numeric`.as('posted'),
               })
               .from(p)
               .crossJoin(c)

@@ -106,7 +106,7 @@
   "peerDependencies": {
     "@counterbook/accounting": "workspace:*",
     "better-auth": "^1.7.30",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4 || ^1.0.0-rc.6"
   },
   "peerDependenciesMeta": {
     "@counterbook/accounting": {
