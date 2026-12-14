@@ -8,7 +8,13 @@ import { contribute, defineNumberingSeries, definePlugin, pluginRef } from '@cou
 import type { BeforeHookRegistration, ServiceContext } from '@counterbook/core';
 import { referenceChecksPoint } from '@counterbook/party';
 import { and, eq } from 'drizzle-orm';
-import { billPosted, billServices, guardSubmit, priceVarianceCheck } from './bills.js';
+import {
+  billPosted,
+  billReversed,
+  billServices,
+  guardSubmit,
+  priceVarianceCheck,
+} from './bills.js';
 import { documentServices } from './documents.js';
 import {
   GRNI_MAPPING,
@@ -99,7 +105,7 @@ export function procurement() {
     migrations: { folder: procurementMigrations },
     services,
     events: procurementEvents,
-    listeners: [billPosted],
+    listeners: [billPosted, billReversed],
     hooks,
     extensibleEntities: [
       'requisition',

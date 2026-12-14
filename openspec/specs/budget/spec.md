@@ -52,3 +52,40 @@ TBD - created by archiving change procurement-for-host-apps. Update Purpose afte
 
 - **WHEN** the policy changes
 - **THEN** `thresholds` and the ledger monitors do not change
+
+### Requirement: A hold can be lowered
+
+`releaseCommitment` SHALL accept `keep`. The hold MUST drop to that amount and MUST NOT grow. No policy applies to the kept amount, and the source and revision stay the same.
+
+#### Scenario: Keep part of a hold
+
+- **WHEN** 500 is held and `keep` is 300
+- **THEN** 300 stays committed and 200 is available again
+
+#### Scenario: Keep more than is held
+
+- **WHEN** 500 is held and `keep` is 600
+- **THEN** 500 stays committed
+
+### Requirement: A consumption takes no more than the hold
+
+`consume` SHALL take from a hold the smaller of `orderAmount` and what the hold still holds, and MUST record the rest of `amount` as actual. A repeat of the same consumption MUST take what the first one took.
+
+#### Scenario: Above the hold
+
+- **WHEN** 500 is held and a consumption names 525 of it
+- **THEN** 500 is taken from the hold and 25 is actual
+
+#### Scenario: Released or spent hold
+
+- **WHEN** the hold is released or fully taken
+- **THEN** the whole amount is actual
+
+### Requirement: A consumption can be reversed
+
+`reverseConsumption` SHALL take back what a source consumed on every budget line it wrote to, once. When a commitment is named, it MUST hold again what was taken from it, unless the budget is closed or the line removed. No policy applies.
+
+#### Scenario: Reverse twice
+
+- **WHEN** a consumption is reversed two times
+- **THEN** the figures are the same as after the first time

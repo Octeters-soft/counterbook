@@ -757,29 +757,22 @@ describe('procurement', () => {
     await expect(api.party.delete({ partyId: o.supplier }, o.ctx)).rejects.toBeTruthy();
   });
 
-  it('amends an open order by moving its budget hold', async () => {
+  it('sends an amended order through the checks again', async () => {
     const o = await newOrg();
-    const api = t.core.api.procurement;
     const plan = await materialsBudget(o);
-    const order = await openOrder(o, [{ itemId: o.cement, quantity: '10', unitPrice: 500n }]);
-    expect((await budgetLine(o, plan.id)).committed).toBe('5000');
-    const amended = await api.amendOrder(
-      {
-        id: order.id,
-        lines: [
-          {
-            itemId: o.cement,
-            quantity: '20',
-            unitPrice: 500n,
-            locationId: o.main,
-            dimensions: { project: 'p1' },
-          },
-        ],
-      },
-      o.ctx,
-    );
-    expect(amended.revision).toBe(2);
-    expect((await budgetLine(o, plan.id)).committed).toBe('10000');
+    const api = t.core.api.procurement;
+    const order = await openOrder(o, [{ itemId: o.cement, quantity: '1', unitPrice: 500n }]);
+    const amended = await api.amendOrder({ id: order.id, lines: cementLines(o, '100') }, o.ctx);
+    expect(amended).toMatchObject({ status: 'draft', revision: 2, number: order.number });
+    expect((await budgetLine(o, plan.id)).committed).toBe('0');
+
+    gate.holdOrders = true;
+    const sent = await api.submitOrder({ id: order.id }, o.ctx);
+    gate.holdOrders = false;
+    expect(sent.status).toBe('submitted');
+    const approved = await api.resumeOrder({ id: order.id, decision: 'approved' }, o.ctx);
+    expect(approved).toMatchObject({ status: 'open', revision: 2, number: order.number });
+    expect((await budgetLine(o, plan.id)).committed).toBe('50000');
     await api.cancelOrder({ id: order.id }, o.ctx);
     expect((await budgetLine(o, plan.id)).committed).toBe('0');
   });
@@ -1858,5 +1851,387 @@ describe('requisition status', () => {
     await expect(
       t.core.api.procurement.requisitionStatus({ requisitionId: req.id }, other.ctx),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+function cementLines(o: Org, quantity: string) {
+  const line = { itemId: o.cement, quantity, unitPrice: 500n, locationId: o.main };
+  return [{ ...line, dimensions: { project: 'p1' } }];
+}
+
+/** An open order for cement with one posted receipt. */
+async function receivedOrder(o: Org, ordered: string, received: string) {
+  const order = await openOrder(o, [{ itemId: o.cement, quantity: ordered, unitPrice: 500n }]);
+  const receipt = await receive(o, order.id, [
+    { orderLineId: first(order.lines).id, quantity: received },
+  ]);
+  return { order, receipt, receiptLineId: first(receipt.lines).id };
+}
+
+async function billCement(o: Org, receiptLineId: string, quantity: string) {
+  return bill(o, [{ receiptLineId, quantity, unitPrice: 500n }]);
+}
+
+async function returnCement(o: Org, receiptId: string, receiptLineId: string, quantity: string) {
+  const api = t.core.api.procurement;
+  const draft = await api.createSupplierReturn(
+    { receiptId, postingDate: '2026-03-12', lines: [{ receiptLineId, quantity }] },
+    o.ctx,
+  );
+  return api.postSupplierReturn({ id: draft.id }, o.ctx);
+}
+
+async function held(o: Org, budgetId: string) {
+  const { committed, consumed } = await budgetLine(o, budgetId);
+  return { committed, consumed };
+}
+
+describe('budget holds through a short close', () => {
+  it('bills the received part after a short close', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const { order, receiptLineId } = await receivedOrder(o, '10', '6');
+    await t.core.api.procurement.closeOrder({ id: order.id }, o.ctx);
+    expect(await held(o, plan.id)).toEqual({ committed: '3000', consumed: '0' });
+
+    await billCement(o, receiptLineId, '6');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '3000' });
+  });
+
+  it('keeps no more than the order held when more arrived', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    await t.core.api.procurement.configure({ receiptTolerancePct: 5 }, o.ctx);
+    const { order, receiptLineId } = await receivedOrder(o, '100', '105');
+    await t.core.api.procurement.closeOrder({ id: order.id }, o.ctx);
+    expect(await held(o, plan.id)).toEqual({ committed: '50000', consumed: '0' });
+
+    await billCement(o, receiptLineId, '105');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '52500' });
+  });
+
+  it('releases the hold when the receipt is reversed', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const { order, receipt } = await receivedOrder(o, '10', '6');
+    await t.core.api.procurement.closeOrder({ id: order.id }, o.ctx);
+    await t.core.api.procurement.reverseReceipt({ id: receipt.id }, o.ctx);
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '0' });
+  });
+
+  it('releases the returned part of goods not yet billed', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const { order, receipt, receiptLineId } = await receivedOrder(o, '10', '6');
+    await t.core.api.procurement.closeOrder({ id: order.id }, o.ctx);
+    await returnCement(o, receipt.id, receiptLineId, '2');
+    expect(await held(o, plan.id)).toEqual({ committed: '2000', consumed: '0' });
+
+    await billCement(o, receiptLineId, '4');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '2000' });
+  });
+
+  it('keeps the unbilled goods held when billed goods go back', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const api = t.core.api.procurement;
+    const { order, receipt, receiptLineId } = await receivedOrder(o, '10', '6');
+    await billCement(o, receiptLineId, '4');
+    await api.closeOrder({ id: order.id }, o.ctx);
+    expect(await held(o, plan.id)).toEqual({ committed: '1000', consumed: '2000' });
+
+    // The debit note takes back 2 of the 4 billed. The other 2 still wait for their bill.
+    await returnCement(o, receipt.id, receiptLineId, '2');
+    expect(await held(o, plan.id)).toEqual({ committed: '1000', consumed: '1000' });
+    expect(first(await api.openReceipts({ orderId: order.id }, o.ctx)).openQuantity).toBe('2');
+
+    await billCement(o, receiptLineId, '2');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '2000' });
+  });
+
+  it('leaves no rounding rest held after the last bill', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const order = await openOrder(o, [{ itemId: o.cement, quantity: '1', unitPrice: 5n }]);
+    const receipt = await receive(o, order.id, [
+      { orderLineId: first(order.lines).id, quantity: '1' },
+    ]);
+    await t.core.api.procurement.closeOrder({ id: order.id }, o.ctx);
+    // Each half is 2.5 minor units and rounds to 2, so the two bills take 4 of the 5 held.
+    const line = { receiptLineId: first(receipt.lines).id, quantity: '0.5', unitPrice: 5n };
+    await bill(o, [line]);
+    await bill(o, [line]);
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '4' });
+  });
+});
+
+describe('billing against a budget hold', () => {
+  it('bills a receipt that is above the order but in tolerance', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    await t.core.api.procurement.configure({ receiptTolerancePct: 5 }, o.ctx);
+    const { receiptLineId } = await receivedOrder(o, '100', '105');
+    await billCement(o, receiptLineId, '105');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '52500' });
+  });
+
+  it('records a second bill as actual once the first used the whole hold', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    await t.core.api.procurement.configure({ receiptTolerancePct: 5 }, o.ctx);
+    const { receiptLineId } = await receivedOrder(o, '100', '105');
+    await billCement(o, receiptLineId, '100');
+    await billCement(o, receiptLineId, '5');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '52500' });
+  });
+});
+
+async function reverseBill(o: Org, billId: string) {
+  return t.core.api.accounting.reverseDocument(
+    { documentType: 'accounting.purchaseBill', id: billId },
+    o.ctx,
+  );
+}
+
+describe('a reversed bill', () => {
+  it('gives the budget back and holds the order again, so it can be billed again', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const { receiptLineId } = await receivedOrder(o, '10', '10');
+    const before = await held(o, plan.id);
+    const posted = await billCement(o, receiptLineId, '10');
+    await reverseBill(o, posted.billId);
+    await reverseBill(o, posted.billId);
+    expect(await held(o, plan.id)).toEqual(before);
+
+    await billCement(o, receiptLineId, '10');
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '5000' });
+  });
+
+  it('gives back only its own part of an order billed twice, at another price', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    await t.core.api.procurement.configure({ priceTolerancePct: 50 }, o.ctx);
+    const { receiptLineId } = await receivedOrder(o, '10', '10');
+    await billCement(o, receiptLineId, '4');
+    const before = await held(o, plan.id);
+    const second = await bill(o, [{ receiptLineId, quantity: '6', unitPrice: 600n }]);
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '5600' });
+    await reverseBill(o, second.billId);
+    expect(await held(o, plan.id)).toEqual(before);
+  });
+
+  it('holds what is owed on a closed order, whether billed before or after the close', async () => {
+    for (const closeFirst of [true, false]) {
+      const o = await newOrg();
+      const plan = await materialsBudget(o);
+      const api = t.core.api.procurement;
+      const { order, receiptLineId } = await receivedOrder(o, '10', '6');
+      if (closeFirst) await api.closeOrder({ id: order.id }, o.ctx);
+      const posted = await billCement(o, receiptLineId, '6');
+      if (!closeFirst) await api.closeOrder({ id: order.id }, o.ctx);
+      expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '3000' });
+      await reverseBill(o, posted.billId);
+      expect(await held(o, plan.id)).toEqual({ committed: '3000', consumed: '0' });
+    }
+  });
+
+  it('frees an order billed before receipt to be amended or cancelled', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const api = t.core.api.procurement;
+    await api.configure({ billBeforeReceipt: 'nonStock' }, o.ctx);
+    const order = await openOrder(o, [
+      { itemId: o.service, accountId: o.acct['5400'] ?? '', quantity: '10', unitPrice: 500n },
+    ]);
+    const posted = await bill(o, [
+      { orderLineId: first(order.lines).id, quantity: '10', unitPrice: 500n },
+    ]);
+    await reverseBill(o, posted.billId);
+    expect(await held(o, plan.id)).toEqual({ committed: '5000', consumed: '0' });
+    await api.cancelOrder({ id: order.id }, o.ctx);
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '0' });
+  });
+
+  it('gives back a direct purchase, and a bill that no order stands behind', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const line = { quantity: '10', unitPrice: 500n, dimensions: { project: 'p1' } };
+    const direct = await t.core.api.procurement.directPurchase(
+      {
+        partyId: o.supplier,
+        locationId: o.main,
+        postingDate: '2026-03-10',
+        lines: [{ ...line, itemId: o.cement }],
+      },
+      o.ctx,
+    );
+    expect((await held(o, plan.id)).consumed).toBe('5000');
+    await reverseBill(o, direct.billId);
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '0' });
+
+    // A bill made in accounting is counted from the general ledger, and so is its reversal.
+    const plain = await t.core.api.accounting.createPurchaseBill(
+      {
+        partyId: o.supplier,
+        documentDate: '2026-03-10',
+        currency: 'USD',
+        lines: [
+          {
+            quantity: '1',
+            unitPrice: '700',
+            amount: 700n,
+            account: { id: o.acct['5400'] ?? '' },
+            dimensions: { project: 'p1' },
+          },
+        ],
+      },
+      o.ctx,
+    );
+    await t.core.api.accounting.submitDocument(
+      { documentType: 'accounting.purchaseBill', id: plain.id },
+      o.ctx,
+    );
+    expect((await held(o, plan.id)).consumed).toBe('700');
+    await reverseBill(o, plain.id);
+    expect((await held(o, plan.id)).consumed).toBe('0');
+  });
+});
+
+describe('amending an order', () => {
+  it('refuses to amend or cancel an order billed before receipt', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const api = t.core.api.procurement;
+    await api.configure({ billBeforeReceipt: 'nonStock' }, o.ctx);
+    const service = {
+      itemId: o.service,
+      accountId: o.acct['5400'] ?? '',
+      quantity: '10',
+      unitPrice: 500n,
+    };
+    const order = await openOrder(o, [service]);
+    const change = { id: order.id, lines: [{ ...service, dimensions: { project: 'p1' } }] };
+    const billLine = { orderLineId: first(order.lines).id, quantity: '10', unitPrice: 500n };
+
+    // A draft bill blocks the change until it is cancelled.
+    const draft = await api.createBill(
+      { partyId: o.supplier, documentDate: '2026-03-10', lines: [billLine] },
+      o.ctx,
+    );
+    await expect(api.amendOrder(change, o.ctx)).rejects.toMatchObject({
+      code: 'PROCUREMENT_INVALID',
+      params: { reason: 'billed' },
+    });
+    await t.core.api.accounting.cancelDocument(
+      { documentType: 'accounting.purchaseBill', id: draft.billId },
+      o.ctx,
+    );
+    expect((await api.amendOrder(change, o.ctx)).status).toBe('draft');
+    const reopened = await api.submitOrder({ id: order.id }, o.ctx);
+
+    await bill(o, [{ ...billLine, orderLineId: first(reopened.lines).id }]);
+    for (const call of [
+      () => api.amendOrder(change, o.ctx),
+      () => api.cancelOrder({ id: order.id }, o.ctx),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ params: { reason: 'billed' } });
+    }
+    expect(await held(o, plan.id)).toEqual({ committed: '0', consumed: '5000' });
+  });
+
+  it('leaves the order open when its supplier is blocked', async () => {
+    const o = await newOrg();
+    const plan = await materialsBudget(o);
+    const api = t.core.api;
+    const order = await openOrder(o, [{ itemId: o.cement, quantity: '1', unitPrice: 500n }]);
+    const { version } = await api.party.get({ partyId: o.supplier }, o.ctx);
+    await api.party.setStatus({ partyId: o.supplier, version, status: 'blocked' }, o.ctx);
+    await expect(
+      api.procurement.amendOrder({ id: order.id, lines: cementLines(o, '100') }, o.ctx),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_SUPPLIER_BLOCKED' });
+    expect((await api.procurement.getOrder({ id: order.id }, o.ctx)).status).toBe('open');
+    expect((await budgetLine(o, plan.id)).committed).toBe('500');
+  });
+
+  it('keeps the supplier and the ordered quantity of a rejected amendment', async () => {
+    const o = await newOrg();
+    await materialsBudget(o);
+    const api = t.core.api.procurement;
+    const requisition = await api.createRequisition(
+      {
+        documentDate: DATE,
+        lines: [{ ...first(cementLines(o, '10')), estimatedPrice: 500n }],
+      },
+      o.ctx,
+    );
+    await api.submitRequisition({ id: requisition.id }, o.ctx);
+    const lines = [
+      { ...first(cementLines(o, '10')), requisitionLineId: first(requisition.lines).id },
+    ];
+    const draft = await api.createOrder({ partyId: o.supplier, documentDate: DATE, lines }, o.ctx);
+    const ordered = async () =>
+      first((await api.requisitionStatus({ requisitionId: requisition.id }, o.ctx)).lines).ordered;
+    expect(await ordered()).toBe('0');
+    await api.submitOrder({ id: draft.id }, o.ctx);
+    await api.amendOrder({ id: draft.id, lines }, o.ctx);
+    expect(await ordered()).toBe('10');
+    gate.holdOrders = true;
+    await api.submitOrder({ id: draft.id }, o.ctx);
+    gate.holdOrders = false;
+    const rejected = await api.resumeOrder({ id: draft.id, decision: 'rejected' }, o.ctx);
+    expect(rejected.status).toBe('draft');
+    expect(await ordered()).toBe('10');
+
+    const edit = { id: draft.id, rowVersion: rejected.rowVersion, documentDate: DATE, lines };
+    await expect(api.updateOrder({ ...edit, partyId: o.rival }, o.ctx)).rejects.toMatchObject({
+      params: { reason: 'party' },
+    });
+    expect((await api.updateOrder({ ...edit, partyId: o.supplier }, o.ctx)).number).toBe(
+      rejected.number,
+    );
+    await api.cancelOrder({ id: draft.id }, o.ctx);
+    expect(await ordered()).toBe('0');
+  });
+});
+
+describe('outputs a host would otherwise read from the tables', () => {
+  it('gives the requisition of an RFQ line, quotation times and receipts by supplier', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const requisition = await api.createRequisition(
+      {
+        documentDate: DATE,
+        lines: [{ ...first(cementLines(o, '10')), estimatedPrice: 500n }],
+      },
+      o.ctx,
+    );
+    await api.submitRequisition({ id: requisition.id }, o.ctx);
+    const rfq = await api.createRfq(
+      { documentDate: DATE, requisitionId: requisition.id, supplierIds: [o.supplier] },
+      o.ctx,
+    );
+    expect(first(rfq.lines).requisitionId).toBe(requisition.id);
+    expect(first(first((await api.listRfqs({}, o.ctx)).items).lines).requisitionId).toBe(
+      requisition.id,
+    );
+    await api.sendRfq({ id: rfq.id }, o.ctx);
+    const quote = await api.recordQuotation(
+      {
+        rfqId: rfq.id,
+        partyId: o.supplier,
+        validUntil: '2027-01-01',
+        leadTimeDays: 14,
+        lines: [{ rfqLineId: first(rfq.lines).id, quantity: '10', unitPrice: 500n }],
+      },
+      o.ctx,
+    );
+    expect(quote.leadTimeDays).toBe(14);
+    expect(quote.createdAt).toBeInstanceOf(Date);
+
+    await receivedOrder(o, '1', '1');
+    const mine = await api.listReceipts({ partyId: o.supplier }, o.ctx);
+    expect(mine.items).toHaveLength(1);
+    expect((await api.listReceipts({ partyId: o.rival }, o.ctx)).items).toEqual([]);
   });
 });

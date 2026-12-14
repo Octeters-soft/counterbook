@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { defineService, integerInput, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { and, asc, eq, exists, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, inArray, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   anyLine,
@@ -355,6 +355,7 @@ const RfqOut = z.object({
     z.object({
       id: z.string(),
       requisitionLineId: z.string().nullable(),
+      requisitionId: z.string().nullable(),
       itemId: z.string().nullable(),
       description: z.string().nullable(),
       accountId: z.string().nullable(),
@@ -366,10 +367,33 @@ const RfqOut = z.object({
   ),
 });
 
+/** The requisition of each requisition line that these RFQ lines were copied from. */
+async function requisitionsOf(
+  ctx: ServiceContext,
+  lines: readonly Row<typeof requestForQuotationLine>[],
+): Promise<ReadonlyMap<string, string>> {
+  const ids = lines.flatMap((l) => l.purchaseRequisitionLineId ?? []);
+  if (!ids.length) return new Map();
+  const rows = await ctx.tx
+    .select({
+      id: purchaseRequisitionLine.id,
+      requisitionId: purchaseRequisitionLine.purchaseRequisitionId,
+    })
+    .from(purchaseRequisitionLine)
+    .where(
+      and(
+        eq(purchaseRequisitionLine.organizationId, ctx.organizationId),
+        inArray(purchaseRequisitionLine.id, ids),
+      ),
+    );
+  return new Map(rows.map((r) => [r.id, r.requisitionId]));
+}
+
 function shapeRfq(
   row: Row<typeof requestForQuotation>,
   lines: readonly Row<typeof requestForQuotationLine>[],
   supplierIds: readonly string[],
+  requisitions: ReadonlyMap<string, string>,
 ) {
   return {
     id: row.id,
@@ -381,6 +405,7 @@ function shapeRfq(
     lines: lines.map((l) => ({
       id: l.id,
       requisitionLineId: l.purchaseRequisitionLineId,
+      requisitionId: requisitions.get(l.purchaseRequisitionLineId ?? '') ?? null,
       itemId: l.itemId,
       description: l.description,
       accountId: l.accountId,
@@ -403,6 +428,7 @@ async function presentRfq(ctx: ServiceContext, id: string) {
     row,
     lines,
     suppliers.map((s) => s.partyId),
+    await requisitionsOf(ctx, lines),
   );
 }
 
@@ -414,6 +440,8 @@ const QuoteOut = z.object({
   number: z.string().nullable(),
   status: z.string(),
   validUntil: z.string(),
+  leadTimeDays: z.number().int().nullable(),
+  createdAt: z.date(),
   lines: z.array(
     z.object({
       id: z.string(),
@@ -445,6 +473,8 @@ function shapeQuotation(
     number: row.number,
     status: quotationStatus(row, today),
     validUntil: row.validUntil,
+    leadTimeDays: row.leadTimeDays,
+    createdAt: row.createdAt,
     lines: lines.map((l) => ({
       id: l.id,
       rfqLineId: l.requestForQuotationLineId,
@@ -1572,7 +1602,11 @@ export const documentServices = {
             .where(
               and(
                 eq(purchaseOrder.organizationId, ctx.organizationId),
-                inArray(purchaseOrder.status, ['submitted', 'open', 'closed']),
+                // A numbered draft was submitted once: rejected, or under amendment.
+                or(
+                  inArray(purchaseOrder.status, ['submitted', 'open', 'closed']),
+                  and(eq(purchaseOrder.status, 'draft'), isNotNull(purchaseOrder.number)),
+                ),
                 inArray(purchaseOrderLine.purchaseRequisitionLineId, ids),
               ),
             )
@@ -1707,12 +1741,14 @@ export const documentServices = {
         : [];
       const linesBy = groupBy(lines, (x) => x.requestForQuotationId);
       const suppliersBy = groupBy(suppliers, (x) => x.requestForQuotationId);
+      const requisitions = await requisitionsOf(ctx, lines);
       return {
         items: page.rows.map((r) =>
           shapeRfq(
             r,
             linesBy.get(r.id) ?? [],
             (suppliersBy.get(r.id) ?? []).map((s) => s.partyId),
+            requisitions,
           ),
         ),
         next: page.next,

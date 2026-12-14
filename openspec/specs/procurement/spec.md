@@ -52,7 +52,7 @@ Counterbook SHALL list RFQs, quotations, comparisons, receipts and supplier retu
 - `listQuotations`: `rfqId`, `partyId`, `status`, `dimensions`
 - `listComparisons`: `rfqId`, `status`, `dimensions`
 - `listOrders`: `status`, `partyId`, `dimensions`
-- `listReceipts`: `orderId`, `locationId`, `status`, `from`, `to` (posting date), `dimensions`
+- `listReceipts`: `orderId`, `partyId`, `locationId`, `status`, `from`, `to` (posting date), `dimensions`
 - `listSupplierReturns`: `receiptId`, `status`, `dimensions`
 
 A `dimensions` filter MUST match a document when at least one line has every given entry. For a quotation, a comparison or a supplier return, the line dimensions MUST be those of the RFQ line or the receipt line that the line refers to. Every list MUST return only the caller's organization.
@@ -238,7 +238,7 @@ A `submitted` quotation with `validUntil` before today SHALL read as `expired` i
 
 ### Requirement: Requisition fulfilment can be read
 
-`requisitionStatus({ requisitionId })` SHALL return, for each requisition line, `requested`, `onRfqs` and `ordered`. `onRfqs` MUST be the sum of RFQ line quantities that refer to the line, on RFQs that are not `cancelled`. `ordered` MUST be the sum of order line quantities that refer to the line, on orders that are `submitted`, `open` or `closed`. The service needs `procurement.read` and MUST NOT lock rows.
+`requisitionStatus({ requisitionId })` SHALL return, for each requisition line, `requested`, `onRfqs` and `ordered`. `onRfqs` MUST be the sum of RFQ line quantities that refer to the line, on RFQs that are not `cancelled`. `ordered` MUST be the sum of order line quantities that refer to the line, on orders that are `submitted`, `open` or `closed`, and on `draft` orders that have a number (rejected or under amendment). The service needs `procurement.read` and MUST NOT lock rows.
 
 #### Scenario: Partly sourced and ordered
 
@@ -247,8 +247,13 @@ A `submitted` quotation with `validUntil` before today SHALL read as `expired` i
 
 #### Scenario: Cancelled and draft documents
 
-- **WHEN** one order of 30 is `cancelled` and one order of 20 is `draft`
+- **WHEN** one order of 30 is `cancelled` and one order of 20 is a `draft` that was never submitted
 - **THEN** neither is in `ordered`
+
+#### Scenario: Rejected or amended order
+
+- **WHEN** a submitted order of 10 is rejected, or an open order of 10 is amended
+- **THEN** its 10 stays in `ordered` while it is a draft
 
 #### Scenario: Cancelled RFQ
 
@@ -259,3 +264,43 @@ A `submitted` quotation with `validUntil` before today SHALL read as `expired` i
 
 - **WHEN** an order line refers to a requisition line and no RFQ exists
 - **THEN** the order quantity is in `ordered`
+
+### Requirement: An amended order is approved again
+
+`amendOrder` SHALL take an `open` order with no received quantity and no bill before receipt that is not cancelled or reversed. It MUST refuse a blocked supplier. It MUST release the budget holds, replace the lines, add 1 to `revision` and set the status to `draft`, and MUST NOT place holds. `submitOrder` MUST then run the checks, the approval and the holds under the new revision. The order MUST keep its number, and `updateOrder` MUST refuse another supplier when `revision` is above 1. `cancelOrder` MUST refuse an open order with a received quantity or such a bill.
+
+#### Scenario: Amend above an approval limit
+
+- **WHEN** an open order is amended and a submission check holds the new content
+- **THEN** `submitOrder` leaves it `submitted`
+- **AND** nothing is committed until it is approved
+
+#### Scenario: Billed before receipt
+
+- **WHEN** an open order has a posted bill and no receipt, and it is amended
+- **THEN** the call fails with `PROCUREMENT_INVALID`
+- **AND** the order does not change
+
+### Requirement: A short close keeps what is owed
+
+`closeOrder` SHALL leave committed, for each line, the order price of what arrived and no posted bill has taken, and never more than the line still holds. A return of billed goods comes off the billed quantity first, so it MUST NOT lower the unbilled quantity until the returned quantity passes the billed one. Reversing a receipt, posting a return or posting a bill on a closed order MUST lower the hold to match. `openReceipts` MUST use the same quantity rule.
+
+#### Scenario: Bill after a short close
+
+- **WHEN** an order of 10 has 6 received and is closed
+- **THEN** the value of 6 stays committed
+- **AND** the bill for 6 posts and consumes it
+
+#### Scenario: Billed goods go back
+
+- **WHEN** 6 are received, 4 are billed, and 2 are returned
+- **THEN** 2 are still open to bill
+
+### Requirement: A reversed bill gives its budget back
+
+Reversing a purchase bill that matches an order or a receipt SHALL take back what the bill consumed, on the reversal date. An open order MUST hold again what the bill took from its hold. A closed order MUST hold only what is received and unbilled.
+
+#### Scenario: Bill, reverse, bill again
+
+- **WHEN** a bill for an open order is posted, reversed and made again
+- **THEN** the budget counts it once

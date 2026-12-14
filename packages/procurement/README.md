@@ -104,7 +104,19 @@ price history.
   storage and reads as `expired` once its valid-until date has passed.
 - **Fulfilment.** `requisitionStatus` gives, per requisition line, the quantity requested, the
   quantity on RFQs that are not cancelled, and the quantity on submitted, open or closed
-  orders.
+  orders. A draft order that has a number counts too: it was rejected or is being amended.
+- **Amendments.** `amendOrder` changes an open order that has no receipt, and no bill made
+  before receipt that is not cancelled or reversed. It releases the budget, replaces the lines, raises the
+  revision and returns the order to `draft`. Call `submitOrder` to run the checks, the approval
+  and the budget holds again. The order keeps its number and its supplier. While it waits, it
+  takes no receipt and holds no budget, and a rejection does not bring back the old lines.
+- **Short close.** `closeOrder` releases the budget for what did not arrive. Goods received and
+  not yet billed stay committed until their bill posts, a return takes them back, or their
+  receipt is reversed. A bill takes no more than the order still holds; the rest is actual,
+  under the budget's `actual` policy.
+- **Reversed bills.** Reversing a purchase bill gives its budget back, and the order holds that
+  part again. A closed order holds only what is received and unbilled. The price variance
+  journals and the stock revaluation that the bill posted stay: correct them by hand.
 - **Approval rules.** A requisition, comparison or order sends its approval subject with the
   dimensions that all of its lines share. When lines differ on a dimension, that dimension is
   left out, so a rule on one project does not catch a document that spans two. A host app that

@@ -38,6 +38,7 @@ import {
   acceptedOf,
   hashOf,
   isStock,
+  keepReceivedHolds,
   loadOrder,
   loadReceipt,
   lockOrder,
@@ -361,6 +362,7 @@ export const receiptServices = {
   listReceipts: defineService({
     input: z.object({
       orderId: Id.optional(),
+      partyId: Id.optional(),
       locationId: Id.optional(),
       status: z.enum(RECEIPT_STATUSES).optional(),
       from: IsoDate.optional(),
@@ -381,6 +383,7 @@ export const receiptServices = {
           and(
             eq(t.organizationId, ctx.organizationId),
             input.orderId ? eq(t.orderId, input.orderId) : undefined,
+            input.partyId ? eq(t.partyId, input.partyId) : undefined,
             input.locationId ? eq(t.locationId, input.locationId) : undefined,
             input.status ? eq(t.status, input.status) : undefined,
             input.from ? gte(t.postingDate, input.from) : undefined,
@@ -429,6 +432,7 @@ export const receiptServices = {
       const row = await loadReceipt(ctx, input.id);
       if (row.status === 'reversed') return presentReceipt(ctx, row.id);
       if (row.status !== 'posted') throw new ProcurementInvalid({ reason: 'receipt' });
+      if (row.orderId) await lockOrder(ctx, row.orderId);
       const lines = await receiptLines(ctx, row.id);
       for (const line of lines) {
         if (qtyGt(await billedQty(ctx, line.id), '0')) {
@@ -474,6 +478,10 @@ export const receiptServices = {
         .update(goodsReceipt)
         .set({ status: 'reversed', updatedAt: new Date(), rowVersion: bump(goodsReceipt) })
         .where(eq(goodsReceipt.id, row.id));
+      if (row.orderId) {
+        const order = await loadOrder(ctx, row.orderId);
+        if (order.status === 'closed') await keepReceivedHolds(ctx, order);
+      }
       return presentReceipt(ctx, row.id);
     },
   }),
@@ -561,7 +569,8 @@ export const receiptServices = {
         const billed = await billedQty(ctx, row.lineId);
         const returned = await returnedOf(ctx, row.lineId);
         const open = qtyAdd(row.accepted, '0');
-        const used = qtyAdd(billed, returned);
+        // A return of billed goods raises a debit note, so it is part of what was billed.
+        const used = qtyGt(billed, returned) ? billed : returned;
         if (qtyGt(open, used)) {
           out.push({
             receiptId: row.receiptId,

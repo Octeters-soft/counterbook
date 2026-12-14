@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { accountingRef } from '@counterbook/accounting';
 import type { SubmissionCheck, SubmissionSubject } from '@counterbook/accounting';
-import { defaultAccount } from '@counterbook/accounting/schema';
+import { defaultAccount, invoice } from '@counterbook/accounting/schema';
 import { budgetRef } from '@counterbook/budget';
 import { createHash } from 'node:crypto';
 import { Conflict, NotFound, canonicalJson } from '@counterbook/core';
@@ -10,7 +10,7 @@ import { Decimal } from '@counterbook/core/money';
 import { itemRef } from '@counterbook/item';
 import { clockPoint } from '@counterbook/ledger';
 import { partyRef } from '@counterbook/party';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
@@ -25,6 +25,8 @@ import {
 } from './model.js';
 import type { LineView } from './model.js';
 import {
+  billMatch,
+  billMatchLine,
   quotationComparison,
   quotationComparisonLine,
   goodsReceipt,
@@ -472,6 +474,87 @@ export async function returnedOf(ctx: ServiceContext, receiptLineId: string): Pr
 }
 
 export type { SubmissionCheck };
+
+/** True when a live bill, not cancelled or reversed, matches one of these lines with no receipt. */
+export async function hasDirectBill(
+  ctx: ServiceContext,
+  orderLineIds: readonly string[],
+): Promise<boolean> {
+  if (!orderLineIds.length) return false;
+  const rows = await ctx.tx
+    .select({ id: billMatchLine.id })
+    .from(billMatchLine)
+    .innerJoin(billMatch, eq(billMatch.id, billMatchLine.billMatchId))
+    .innerJoin(invoice, eq(invoice.id, billMatch.billId))
+    .where(
+      and(
+        eq(billMatchLine.organizationId, ctx.organizationId),
+        inArray(billMatchLine.orderLineId, [...orderLineIds]),
+        isNull(billMatchLine.receiptLineId),
+        notInArray(invoice.status, ['cancelled', 'reversed']),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * The quantity of an order line that arrived and that no posted bill has taken. A return
+ * comes off the billed quantity first (it raises a debit note), so billed and returned
+ * overlap and only the larger of the two is gone.
+ */
+async function unbilledOf(ctx: ServiceContext, orderLineId: string): Promise<string> {
+  const received = await ctx.tx
+    .select({ id: goodsReceiptLine.id, qty: goodsReceiptLine.quantityAccepted })
+    .from(goodsReceiptLine)
+    .innerJoin(goodsReceipt, eq(goodsReceipt.id, goodsReceiptLine.receiptId))
+    .where(
+      and(
+        eq(goodsReceiptLine.organizationId, ctx.organizationId),
+        eq(goodsReceiptLine.orderLineId, orderLineId),
+        eq(goodsReceipt.status, 'posted'),
+      ),
+    );
+  const bills = await ctx.tx
+    .select({ receiptLineId: billMatchLine.receiptLineId, qty: billMatchLine.quantity })
+    .from(billMatchLine)
+    .innerJoin(billMatch, eq(billMatch.id, billMatchLine.billMatchId))
+    .innerJoin(invoice, eq(invoice.id, billMatch.billId))
+    .where(
+      and(
+        eq(billMatchLine.organizationId, ctx.organizationId),
+        eq(billMatchLine.orderLineId, orderLineId),
+        eq(invoice.status, 'posted'),
+      ),
+    );
+  let open = new Decimal(0);
+  for (const line of received) {
+    const billed = bills
+      .filter((b) => b.receiptLineId === line.id)
+      .reduce((sum, b) => sum.add(b.qty), new Decimal(0));
+    const gone = Decimal.max(billed, await returnedOf(ctx, line.id));
+    open = open.add(Decimal.max(0, new Decimal(line.qty).sub(gone)));
+  }
+  for (const bill of bills) if (!bill.receiptLineId) open = open.sub(bill.qty);
+  return Decimal.max(0, open).toString();
+}
+
+/**
+ * A closed order keeps budget only for what arrived and is not billed. Run it at the close,
+ * and again when a bill, a return or a reversed receipt changes that quantity.
+ */
+export async function keepReceivedHolds(
+  ctx: ServiceContext,
+  order: { id: string; revision: number },
+): Promise<void> {
+  for (const line of await orderLines(ctx, order.id)) {
+    await ctx.plugin(budgetRef).releaseCommitment({
+      sourceId: line.id,
+      revision: order.revision,
+      keep: minorTimes(await unbilledOf(ctx, line.id), line.unitPrice),
+    });
+  }
+}
 
 /** The content of an update input: what a create would hash, without the version it read. */
 export function contentOf<T extends { rowVersion: number }>(input: T): Omit<T, 'rowVersion'> {

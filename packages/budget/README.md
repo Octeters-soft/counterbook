@@ -40,6 +40,14 @@ transaction). `warn` posts it and emits `budget.budget.exceeded`. `ignore` posts
 Threshold monitors emit `budget.threshold.crossed` when the line's available balance falls to
 the threshold.
 
+`releaseCommitment({ sourceId, revision })` releases what is held for a source. With `keep`,
+the hold drops to that amount instead and never grows, and no policy applies, because the
+amount was approved before. `consume` takes no more from a hold than it still holds, and counts
+the rest as actual.
+
+`reverseConsumption({ date, source, commitment })` takes a consumption back and, when the
+commitment is named, holds its part again. It acts once for a source.
+
 `setBudgetPolicy({ id, rowVersion, policy })` changes the `stop`, `warn` or `ignore` setting of
 an approved budget without a revision. It applies from the next check. Commitments, thresholds
 and monitors stay as they are. Making a stage stricter needs `budget.write`. Making any stage

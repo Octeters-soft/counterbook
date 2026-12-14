@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { accountingRef, documentPosted } from '@counterbook/accounting';
+import { accountingRef, documentPosted, documentReversed } from '@counterbook/accounting';
 import type { SubmissionCheck } from '@counterbook/accounting';
 import { invoiceTaxLine, paymentAllocation, invoice } from '@counterbook/accounting/schema';
 import { budgetRef } from '@counterbook/budget';
@@ -53,6 +53,7 @@ import {
   functionalOf,
   hashOf,
   isStock,
+  keepReceivedHolds,
   loadOrder,
   loadReceipt,
   lockOrder,
@@ -255,6 +256,7 @@ async function applyBill(ctx: ServiceContext, billId: string): Promise<void> {
   }
   const groups = new Map<string, Group>();
   let total = 0n;
+  const closed = new Map<string, typeof purchaseOrder.$inferSelect>();
   for (const line of lines) {
     total += line.amount;
     const receiptLine = line.receiptLineId
@@ -316,6 +318,7 @@ async function applyBill(ctx: ServiceContext, billId: string): Promise<void> {
           await ctx.tx.select().from(purchaseOrder).where(eq(purchaseOrder.id, orderLine.orderId))
         )[0]
       : undefined;
+    if (order?.status === 'closed') closed.set(order.id, order);
     const orderAmount = minorTimes(line.quantity, line.orderUnitPrice);
     await ctx.plugin(budgetRef).consume({
       date: match.documentDate,
@@ -385,8 +388,62 @@ async function applyBill(ctx: ServiceContext, billId: string): Promise<void> {
       });
     }
   }
+  // Rounding over several bills can leave a minor unit held on a closed order.
+  for (const order of closed.values()) await keepReceivedHolds(ctx, order);
   await ctx.emit(billMatched, { billId, matchId: match.id, amount: total.toString() });
 }
+
+/**
+ * A reversed bill gives back what it consumed, and its order holds that part again. A closed
+ * order then holds only what is received and unbilled. The price variance journals and the
+ * stock revaluation of the bill are not undone here.
+ */
+async function unapplyBill(ctx: ServiceContext, billId: string): Promise<void> {
+  const match = await matchByBill(ctx, billId);
+  if (!match) return;
+  const [bill] = await ctx.tx
+    .select({ reversalDate: invoice.reversalDate })
+    .from(invoice)
+    .where(eq(invoice.id, billId));
+  const lines = await matchLinesOf(ctx, match.id);
+  const orderLines = new Map<string, string>();
+  for (const line of lines) {
+    if (!line.orderLineId) continue;
+    const [orderLine] = await ctx.tx
+      .select({ orderId: purchaseOrderLine.orderId })
+      .from(purchaseOrderLine)
+      .where(eq(purchaseOrderLine.id, line.orderLineId));
+    if (orderLine) orderLines.set(line.orderLineId, orderLine.orderId);
+  }
+  const orders = new Map<string, Awaited<ReturnType<typeof loadOrder>>>();
+  for (const orderId of [...new Set(orderLines.values())].sort()) {
+    await lockOrder(ctx, orderId);
+    orders.set(orderId, await loadOrder(ctx, orderId));
+  }
+  for (const line of lines) {
+    const order = orders.get(orderLines.get(line.orderLineId ?? '') ?? '');
+    await ctx.plugin(budgetRef).reverseConsumption({
+      date: bill?.reversalDate ?? match.documentDate,
+      source: { type: 'procurement.billMatch', id: line.id },
+      ...(order && line.orderLineId
+        ? { commitment: { sourceId: line.orderLineId, revision: order.revision } }
+        : {}),
+    });
+  }
+  for (const order of orders.values()) {
+    if (order.status === 'closed') await keepReceivedHolds(ctx, order);
+  }
+}
+
+export const billReversed = defineListener({
+  id: 'procurement.billReversal',
+  event: documentReversed,
+  mode: 'sync',
+  async handler(event, ctx) {
+    if (event.payload.documentType !== 'accounting.purchaseBill') return;
+    await unapplyBill(ctx, event.payload.documentId);
+  },
+});
 
 export const billPosted = defineListener({
   id: 'procurement.bill',
@@ -776,6 +833,7 @@ export const billServices = {
         };
       }
       const receipt = await loadReceipt(ctx, row.receiptId);
+      if (receipt.orderId) await lockOrder(ctx, receipt.orderId);
       const lines = await ctx.tx
         .select()
         .from(supplierReturnLine)
@@ -910,6 +968,10 @@ export const billServices = {
         .update(supplierReturn)
         .set({ status: 'posted', number, debitNoteId, updatedAt: new Date() })
         .where(eq(supplierReturn.id, row.id));
+      if (receipt.orderId) {
+        const order = await loadOrder(ctx, receipt.orderId);
+        if (order.status === 'closed') await keepReceivedHolds(ctx, order);
+      }
       await ctx.emit(returnPosted, { returnId: row.id, receiptId: row.receiptId, debitNoteId });
       return { id: row.id, status: 'posted', receiptId: row.receiptId, debitNoteId };
     },

@@ -18,6 +18,7 @@ export const budgetEndpoints = [
   { method: 'POST', path: '/budget/check', service: 'check' },
   { method: 'POST', path: '/budget/commit', service: 'commit' },
   { method: 'POST', path: '/budget/consume', service: 'consume' },
+  { method: 'POST', path: '/budget/consume/reverse', service: 'reverseConsumption' },
   { method: 'POST', path: '/budget/release', service: 'releaseCommitment' },
   { method: 'POST', path: '/budget/report', service: 'budgetReport' },
 ] as const satisfies readonly EndpointDefinition[];

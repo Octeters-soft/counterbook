@@ -366,6 +366,61 @@ describe('approvals on real documents', () => {
     expect(history.status).toBe('rejected');
   });
 
+  it('asks for a second approval when an open order is amended', async () => {
+    const o = await organization();
+    await o.olga('/platform/approval-rules', {
+      documentType: 'procurement.order',
+      name: 'Every order',
+      priority: 1,
+      stages: [{ steps: [{ approvers: [{ user: 'carl' }] }] }],
+    });
+    const approve = async () => {
+      const mine = (await o.carl('/platform/approvals/mine', {})) as unknown as Body[];
+      expect(mine).toHaveLength(1);
+      await o.carl('/platform/approvals/decide', { taskId: mine[0]?.id, decision: 'approve' });
+    };
+    const supplier = await o.olga('/party/parties', {
+      kind: 'organization',
+      displayName: 'Harbour Building Supplies',
+      roles: [{ role: 'supplier' }],
+    });
+    const accounts = (await o.olga('/accounting/accounts/list', {})) as unknown as {
+      code: string;
+      id: string;
+    }[];
+    const accountId = accounts.find((a) => a.code === '5300')?.id;
+    const lines = (quantity: string) => [
+      {
+        description: 'Scaffold hire',
+        accountId,
+        quantity,
+        unitPrice: '500',
+        taxCategory: 'standard',
+      },
+    ];
+    const order = await o.olga('/procurement/orders', {
+      partyId: supplier.id,
+      documentDate: '2026-03-01',
+      lines: lines('1'),
+    });
+    await o.olga('/procurement/orders/submit', { id: order.id });
+    await approve();
+
+    const amended = await o.olga('/procurement/orders/amend', {
+      id: order.id,
+      lines: lines('100'),
+    });
+    expect(amended).toMatchObject({ status: 'draft', revision: 2 });
+    expect(await o.olga('/procurement/orders/submit', { id: order.id })).toMatchObject({
+      status: 'submitted',
+    });
+    await approve();
+    expect(await o.olga('/procurement/orders/get', { id: order.id })).toMatchObject({
+      status: 'open',
+      revision: 2,
+    });
+  });
+
   it('stores personal data encrypted and reports the keys in use', async () => {
     const o = await organization();
     const ada = await o.olga('/party/parties', {

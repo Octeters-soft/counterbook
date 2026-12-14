@@ -11,16 +11,19 @@ import {
 } from '@counterbook/core';
 import { accountingRef, parseAddress } from '@counterbook/accounting';
 import { ledgerRef } from '@counterbook/ledger';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  BUDGET_BOOK,
   activeCommitments,
   assertLines,
+  claim,
   commitPortion,
   consumptionOf,
   enforce,
   figures,
   functionalAsset,
+  isControlling,
   lineKey,
   loadChart,
   lockLines,
@@ -34,6 +37,7 @@ import {
   spokenFor,
   syncMonitors,
   todayOf,
+  usedAddress,
   voidCommitment,
   dayBefore,
 } from './engine.js';
@@ -60,6 +64,7 @@ import {
   budgetLine,
   budgetVersion,
   budgetCommitment,
+  budgetPostingPermit,
   type PendingLine,
   type Policy,
   type PolicyAction,
@@ -194,6 +199,20 @@ const ConsumeInput = z.object({
 const ReleaseInput = z.object({
   sourceId: z.string().min(1).max(128),
   revision: z.number().int().positive(),
+  /** Still to be held. The hold drops to this amount and never grows. Omit to release it all. */
+  keep: integerInput().pipe(z.bigint().nonnegative()).optional(),
+});
+const ReverseInput = z.object({
+  /** The date the reversal counts on. */
+  date: IsoDate,
+  source: SourceInput,
+  /** The commitment the consumption named, to hold its part again. */
+  commitment: z
+    .object({
+      sourceId: z.string().min(1).max(128),
+      revision: z.number().int().positive(),
+    })
+    .optional(),
 });
 const ReportInput = z.object({
   budgetId: Id,
@@ -976,17 +995,30 @@ export const consume = defineService({
       const order = input.commitment
         ? await findCommitment(ctx, input.commitment, match.lineId)
         : undefined;
-      const reserved = order ? (input.commitment?.orderAmount ?? 0n) : 0n;
-      if (order && reserved > 0n) {
-        await commitPortion(ctx, {
-          holdId: order.holdId,
-          reference: `budget:commit:${input.source.type}:${input.source.id}:${match.lineId}`,
-          date: input.date,
-          asset,
-          amount: reserved,
-          budgetId: match.budgetId,
-          lineId: match.lineId,
-        });
+      const reference = `budget:commit:${input.source.type}:${input.source.id}:${match.lineId}`;
+      let reserved = 0n;
+      if (order) {
+        const wanted = input.commitment?.orderAmount ?? 0n;
+        const done = await usedBy(ctx, reference, match.lineId);
+        if (done === undefined) {
+          const open = await heldBy(ctx, order);
+          reserved = open < wanted ? open : wanted;
+          if (reserved > 0n) {
+            await commitPortion(ctx, {
+              holdId: order.holdId,
+              reference,
+              date: input.date,
+              asset,
+              amount: reserved,
+              budgetId: match.budgetId,
+              lineId: match.lineId,
+            });
+          }
+        } else {
+          // A replay takes what it took before, whatever the hold holds now.
+          if (done > wanted) throw new Conflict({ reason: 'budget reference' });
+          reserved = done;
+        }
       }
       const actual = input.amount - reserved;
       await enforce(ctx, {
@@ -1032,6 +1064,144 @@ async function findCommitment(
   return row;
 }
 
+/** What a commitment's hold still holds: nothing once it is spent or released. */
+async function heldBy(
+  ctx: ServiceContext,
+  row: typeof budgetCommitment.$inferSelect,
+): Promise<bigint> {
+  const hold = await ctx.plugin(ledgerRef).getHold({ id: row.holdId });
+  if (hold?.status !== 'pending') return 0n;
+  const used = usedAddress(row.budgetLineId);
+  return hold.entries.find((e) => e.account === used)?.remaining ?? 0n;
+}
+
+/** What the budget-book transaction with this reference put on a line's used side. */
+async function usedBy(
+  ctx: ServiceContext,
+  reference: string,
+  lineId: string,
+): Promise<bigint | undefined> {
+  const tx = await ctx.plugin(ledgerRef).getTransactionByReference({
+    book: BUDGET_BOOK,
+    reference,
+  });
+  return tx?.entries.find((e) => e.account === usedAddress(lineId))?.amount;
+}
+
+/**
+ * Holds `amount` for a commitment in place of the `open` it holds now. The ledger cannot
+ * change a hold, so it is voided and placed again. No policy: it was approved before.
+ */
+async function rehold(
+  ctx: ServiceContext,
+  row: typeof budgetCommitment.$inferSelect,
+  open: bigint,
+  amount: bigint,
+): Promise<void> {
+  const date = await todayOf(ctx);
+  if (open > 0n) {
+    await voidCommitment(ctx, {
+      holdId: row.holdId,
+      reference: `budget:release:${row.holdId}`,
+      date,
+    });
+  }
+  const holdId =
+    amount > 0n
+      ? await placeHold(ctx, {
+          reference: `budget:keep:${row.holdId}`,
+          date,
+          asset: await functionalAsset(ctx),
+          budgetId: row.budgetId,
+          lineId: row.budgetLineId,
+          amount,
+          sourceId: row.sourceId,
+        })
+      : undefined;
+  await ctx.tx
+    .update(budgetCommitment)
+    .set({
+      ...(holdId ? { holdId, status: 'active' } : { status: 'closed' }),
+      updatedAt: new Date(),
+    })
+    .where(eq(budgetCommitment.id, row.id));
+}
+
+/** The budget lines a consumption of this source wrote to, whatever matches it today. */
+async function consumedLines(ctx: ServiceContext, key: string) {
+  const committed = `budget:commit:${key}:`;
+  const actual = `budget:consume:${key}:`;
+  return ctx.tx
+    .selectDistinct({
+      lineId: budgetLine.id,
+      budgetId: budgetLine.budgetId,
+      removed: budgetLine.isRemoved,
+      status: budget.status,
+      version: budget.approvedVersion,
+    })
+    .from(budgetLine)
+    .innerJoin(budget, eq(budget.id, budgetLine.budgetId))
+    .innerJoin(
+      budgetPostingPermit,
+      and(
+        eq(budgetPostingPermit.organizationId, budgetLine.organizationId),
+        sql`${budgetPostingPermit.reference} in (${committed}::text || ${budgetLine.id}::text, ${actual}::text || ${budgetLine.id}::text)`,
+      ),
+    )
+    .where(eq(budgetLine.organizationId, ctx.organizationId))
+    .orderBy(budgetLine.id);
+}
+
+export const reverseConsumption = defineService({
+  permission: 'budget.write',
+  kind: 'mutation',
+  input: ReverseInput,
+  output: z.object({ lines: z.array(z.string()) }),
+  async handler(input, ctx) {
+    const key = `${input.source.type}:${input.source.id}`;
+    const lines = await consumedLines(ctx, key);
+    await lockLines(
+      ctx,
+      lines.map((l) => l.lineId),
+    );
+    const asset = await functionalAsset(ctx);
+    const reversed = [];
+    for (const line of lines) {
+      const reference = `budget:reverse:${key}:${line.lineId}`;
+      const [done] = await ctx.tx
+        .select()
+        .from(budgetPostingPermit)
+        .where(
+          and(
+            eq(budgetPostingPermit.organizationId, ctx.organizationId),
+            eq(budgetPostingPermit.reference, reference),
+          ),
+        );
+      if (done) continue;
+      await claim(ctx, reference);
+      const taken = (await usedBy(ctx, `budget:commit:${key}:${line.lineId}`, line.lineId)) ?? 0n;
+      const actual = (await usedBy(ctx, `budget:consume:${key}:${line.lineId}`, line.lineId)) ?? 0n;
+      await postActual(ctx, {
+        reference,
+        date: input.date,
+        asset,
+        budgetId: line.budgetId,
+        lineId: line.lineId,
+        amount: -(taken + actual),
+      });
+      reversed.push(line.lineId);
+      // A closed budget or a removed line takes no new hold: only its history is corrected.
+      if (!input.commitment || taken === 0n) continue;
+      if (line.removed || !isControlling(line.status, line.version)) continue;
+      const row = await findCommitment(ctx, input.commitment, line.lineId);
+      if (!row) continue;
+      const open = await heldBy(ctx, row);
+      await rehold(ctx, row, open, open + taken);
+    }
+    return { lines: reversed };
+  },
+});
+
 async function closeIfSpent(
   ctx: ServiceContext,
   row: typeof budgetCommitment.$inferSelect,
@@ -1065,22 +1235,15 @@ export const releaseCommitment = defineService({
       ctx,
       rows.map((r) => r.budgetLineId),
     );
-    const date = await todayOf(ctx);
+    const keep = input.keep ?? 0n;
+    let released = 0;
     for (const row of rows) {
-      const hold = await ctx.plugin(ledgerRef).getHold({ id: row.holdId });
-      if (hold?.status === 'pending') {
-        await voidCommitment(ctx, {
-          holdId: row.holdId,
-          reference: `budget:release:${input.sourceId}:${String(input.revision)}:${row.budgetLineId}`,
-          date,
-        });
-      }
-      await ctx.tx
-        .update(budgetCommitment)
-        .set({ status: 'closed', updatedAt: new Date() })
-        .where(eq(budgetCommitment.id, row.id));
+      const open = await heldBy(ctx, row);
+      if (keep > 0n && open <= keep) continue;
+      await rehold(ctx, row, open, keep);
+      released += 1;
     }
-    return { released: rows.length };
+    return { released };
   },
 });
 
@@ -1287,6 +1450,7 @@ export const services = {
   check,
   commit,
   consume,
+  reverseConsumption,
   releaseCommitment,
   budgetReport,
   getBudget,

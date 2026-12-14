@@ -30,7 +30,9 @@ import {
   acceptedOf,
   budgetAccountId,
   functionalOf,
+  hasDirectBill,
   hashOf,
+  keepReceivedHolds,
   loadOrder,
   lockOrder,
   minorTimes,
@@ -164,6 +166,20 @@ async function releaseLines(
   for (const line of lines) {
     await ctx.plugin(budgetRef).releaseCommitment({ sourceId: line.id, revision });
   }
+}
+
+/** An order with goods or a bill against it can no longer be changed or withdrawn. */
+async function requireUntouched(
+  ctx: ServiceContext,
+  lines: readonly { id: string }[],
+): Promise<void> {
+  for (const line of lines) {
+    if ((await acceptedOf(ctx, line.id)) !== '0') {
+      throw new ProcurementInvalid({ reason: 'received' });
+    }
+  }
+  const ids = lines.map((line) => line.id);
+  if (await hasDirectBill(ctx, ids)) throw new ProcurementInvalid({ reason: 'billed' });
 }
 
 async function openOrder(ctx: ServiceContext, id: string) {
@@ -355,6 +371,10 @@ export const orderServices = {
       const row = await loadOrder(ctx, input.id);
       transition(row.id, row.status, 'draft', ['draft']);
       requireVersion(row, input.rowVersion);
+      // The supplier holds an amended order under its number, so it cannot move to another.
+      if (row.revision > 1 && input.partyId !== row.partyId) {
+        throw new ProcurementInvalid({ reason: 'party' });
+      }
       await requireSupplier(ctx, input.partyId);
       const content = contentOf(input);
       const { customFields } = ctx.extensionFields.parse(
@@ -486,12 +506,10 @@ export const orderServices = {
     async handler(input, ctx) {
       const row = await loadOrder(ctx, input.id);
       if (row.status !== 'open') throw new ProcurementOrderClosed({ orderId: row.id });
+      // Fail now: a supplier found blocked at the next submit would leave the order unopened.
+      await requireSupplier(ctx, row.partyId);
       const lines = await orderLines(ctx, row.id);
-      for (const line of lines) {
-        if ((await acceptedOf(ctx, line.id)) !== '0') {
-          throw new ProcurementInvalid({ reason: 'received' });
-        }
-      }
+      await requireUntouched(ctx, lines);
       await releaseLines(ctx, lines, row.revision);
       await lockOrder(ctx, row.id);
       await ctx.tx.delete(purchaseOrderLine).where(eq(purchaseOrderLine.orderId, row.id));
@@ -499,9 +517,14 @@ export const orderServices = {
       const revision = row.revision + 1;
       await ctx.tx
         .update(purchaseOrder)
-        .set({ revision, updatedAt: new Date(), rowVersion: bump(purchaseOrder) })
+        .set({
+          status: 'draft',
+          holdReason: null,
+          revision,
+          updatedAt: new Date(),
+          rowVersion: bump(purchaseOrder),
+        })
         .where(eq(purchaseOrder.id, row.id));
-      await placeHolds(ctx, { ...row, revision }, await orderLines(ctx, row.id));
       await ctx.audit({
         action: 'procurement.order.amended',
         entity: { type: 'procurement.order', id: row.id },
@@ -520,8 +543,7 @@ export const orderServices = {
       const row = await loadOrder(ctx, input.id);
       if (row.status === 'closed') return presentOrder(ctx, row.id);
       if (row.status !== 'open') throw new ProcurementOrderClosed({ orderId: row.id });
-      const lines = await orderLines(ctx, row.id);
-      await releaseLines(ctx, lines, row.revision);
+      await keepReceivedHolds(ctx, row);
       await lockOrder(ctx, row.id);
       await ctx.tx
         .update(purchaseOrder)
@@ -546,12 +568,9 @@ export const orderServices = {
       if (row.status === 'cancelled') return presentOrder(ctx, row.id);
       if (row.status === 'closed') throw new ProcurementOrderClosed({ orderId: row.id });
       if (row.status === 'open') {
-        for (const line of await orderLines(ctx, row.id)) {
-          if ((await acceptedOf(ctx, line.id)) !== '0') {
-            throw new ProcurementInvalid({ reason: 'received' });
-          }
-        }
-        await releaseLines(ctx, await orderLines(ctx, row.id), row.revision);
+        const lines = await orderLines(ctx, row.id);
+        await requireUntouched(ctx, lines);
+        await releaseLines(ctx, lines, row.revision);
       }
       await ctx.tx
         .update(purchaseOrder)

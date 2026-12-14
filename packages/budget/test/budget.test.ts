@@ -508,6 +508,103 @@ describe('budgets', () => {
     );
   });
 
+  it('lowers a hold to what is kept, and takes no more than it holds', async () => {
+    const org = await newOrg();
+    const api = t.core.api;
+    const accountId = org.acct['5400'] ?? '';
+    const draft = await api.budget.createBudget(
+      {
+        code: 'kept',
+        name: 'Kept',
+        from: '2026-01-01',
+        to: '2026-12-31',
+        policy: stop,
+        lines: [{ accountId, amount: 100_000n }],
+      },
+      org.ctx,
+    );
+    const approved = await api.budget.submitBudget({ id: draft.id }, org.ctx);
+    const report = async () =>
+      lineOf(await api.budget.budgetReport({ budgetId: approved.id }, org.ctx));
+    const order = { sourceId: 'po-1', revision: 1 };
+    await api.budget.commit(
+      { date: DATE, source: { type: 'order', id: 'po-1' }, accountId, amount: 50_000n },
+      org.ctx,
+    );
+
+    // The hold never grows.
+    await api.budget.releaseCommitment({ ...order, keep: 60_000n }, org.ctx);
+    expect((await report()).committed).toBe('50000');
+    await api.budget.releaseCommitment({ ...order, keep: 30_000n }, org.ctx);
+    expect(await report()).toMatchObject({ committed: '30000', available: '70000' });
+
+    const consume = {
+      date: DATE,
+      source: { type: 'bill', id: 'bill-1' },
+      accountId,
+      amount: 45_000n,
+      commitment: { ...order, orderAmount: 45_000n },
+    };
+    await api.budget.consume(consume, org.ctx);
+    await api.budget.consume(consume, org.ctx);
+    expect(await report()).toMatchObject({ committed: '0', consumed: '45000' });
+
+    // A spent hold gives nothing more, so the next consumption is all actual.
+    await api.budget.consume(
+      { ...consume, source: { type: 'bill', id: 'bill-2' }, amount: 5_000n },
+      org.ctx,
+    );
+    expect(await report()).toMatchObject({ committed: '0', consumed: '50000' });
+  });
+
+  it('reverses a consumption once, and holds nothing again on a closed budget', async () => {
+    const org = await newOrg();
+    const api = t.core.api;
+    const accountId = org.acct['5400'] ?? '';
+    const draft = await api.budget.createBudget(
+      {
+        code: 'undone',
+        name: 'Undone',
+        from: '2026-01-01',
+        to: '2026-12-31',
+        policy: stop,
+        lines: [{ accountId, amount: 100_000n }],
+      },
+      org.ctx,
+    );
+    const approved = await api.budget.submitBudget({ id: draft.id }, org.ctx);
+    const report = async () =>
+      lineOf(await api.budget.budgetReport({ budgetId: approved.id }, org.ctx));
+    const order = { sourceId: 'po-1', revision: 1 };
+    await api.budget.commit(
+      { date: DATE, source: { type: 'order', id: 'po-1' }, accountId, amount: 30_000n },
+      org.ctx,
+    );
+    const source = { type: 'bill', id: 'bill-1' };
+    await api.budget.consume(
+      {
+        date: DATE,
+        source,
+        accountId,
+        amount: 33_000n,
+        commitment: { ...order, orderAmount: 30_000n },
+      },
+      org.ctx,
+    );
+    expect(await report()).toMatchObject({ committed: '0', consumed: '33000' });
+    for (let i = 0; i < 2; i++) {
+      await api.budget.reverseConsumption({ date: DATE, source, commitment: order }, org.ctx);
+    }
+    expect(await report()).toMatchObject({ committed: '30000', consumed: '0' });
+
+    await api.budget.releaseCommitment(order, org.ctx);
+    const other = { type: 'bill', id: 'bill-2' };
+    await api.budget.consume({ date: DATE, source: other, accountId, amount: 700n }, org.ctx);
+    await api.budget.closeBudget({ id: approved.id }, org.ctx);
+    await api.budget.reverseConsumption({ date: DATE, source: other }, org.ctx);
+    expect(await report()).toMatchObject({ committed: '0', consumed: '0' });
+  });
+
   it('commits, consumes the worked example, and replays the same consumption', async () => {
     const org = await newOrg();
     const api = t.core.api;
