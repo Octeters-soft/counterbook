@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: MIT
 import { accountingRef, documentPosted, documentReversed } from '@counterbook/accounting';
 import type { SubmissionCheck } from '@counterbook/accounting';
-import { invoiceTaxLine, paymentAllocation, invoice } from '@counterbook/accounting/schema';
+import {
+  invoice,
+  invoiceLine,
+  invoiceTaxLine,
+  paymentAllocation,
+} from '@counterbook/accounting/schema';
 import { budgetRef } from '@counterbook/budget';
 import { Conflict, defineListener, defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { Decimal } from '@counterbook/core/money';
 import { inventoryRef } from '@counterbook/inventory';
 import { itemRef } from '@counterbook/item';
-import { and, eq, exists, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONSUMPTION_MAPPING,
@@ -124,19 +129,20 @@ async function billedIncludingDrafts(ctx: ServiceContext, receiptLineId: string)
     .reduce((sum, r) => qtyAdd(sum, r.qty), '0');
 }
 
-async function postedBilled(
-  ctx: ServiceContext,
-  receiptLineId: string,
-): Promise<{
-  qty: string;
+interface BilledSlice {
+  billId: string;
   unitPrice: bigint;
-  billId: string | null;
-}> {
-  const rows = await ctx.tx
+  billed: Decimal;
+  /** What no debit note has given back yet. */
+  open: Decimal;
+}
+
+/** The posted bills of a receipt line, less what its debit notes already gave back. */
+async function billedSlices(ctx: ServiceContext, receiptLineId: string): Promise<BilledSlice[]> {
+  const bills = await ctx.tx
     .select({
       qty: billMatchLine.quantity,
       unitPrice: billMatchLine.unitPrice,
-      status: invoice.status,
       billId: billMatch.billId,
     })
     .from(billMatchLine)
@@ -146,12 +152,51 @@ async function postedBilled(
       and(
         eq(billMatchLine.receiptLineId, receiptLineId),
         eq(billMatchLine.organizationId, ctx.organizationId),
+        eq(invoice.status, 'posted'),
+      ),
+    )
+    .orderBy(asc(billMatchLine.id));
+  const slices = bills.map((b) => ({
+    billId: b.billId,
+    unitPrice: b.unitPrice,
+    billed: new Decimal(b.qty),
+    open: new Decimal(b.qty),
+  }));
+  const notes = await ctx.tx
+    .select({
+      qty: invoiceLine.quantity,
+      unitPrice: invoiceLine.unitPrice,
+      ref: invoiceLine.externalLineRef,
+    })
+    .from(invoiceLine)
+    .innerJoin(invoice, eq(invoice.id, invoiceLine.documentId))
+    .where(
+      and(
+        eq(invoiceLine.organizationId, ctx.organizationId),
+        notInArray(invoice.status, ['cancelled', 'reversed']),
+        inArray(
+          invoiceLine.documentId,
+          ctx.tx
+            .select({ id: supplierReturn.debitNoteId })
+            .from(supplierReturn)
+            .innerJoin(supplierReturnLine, eq(supplierReturnLine.returnId, supplierReturn.id))
+            .where(eq(supplierReturnLine.receiptLineId, receiptLineId)),
+        ),
       ),
     );
-  const posted = rows.filter((r) => r.status === 'posted');
-  const qty = posted.reduce((sum, r) => qtyAdd(sum, r.qty), '0');
-  const first = posted[0];
-  return { qty, unitPrice: first?.unitPrice ?? 0n, billId: first?.billId ?? null };
+  for (const note of notes) {
+    if (note.ref?.id !== receiptLineId) continue;
+    let left = new Decimal(note.qty ?? 0);
+    const price = BigInt(note.unitPrice ?? 0);
+    // Bills at the note's price first, so what stays open keeps the price it was billed at.
+    const samePrice = slices.filter((s) => s.unitPrice === price);
+    for (const slice of [...samePrice, ...slices.filter((s) => s.unitPrice !== price)]) {
+      const taken = Decimal.min(left, slice.open);
+      slice.open = slice.open.sub(taken);
+      left = left.sub(taken);
+    }
+  }
+  return slices;
 }
 
 export async function priceDecision(
@@ -885,21 +930,44 @@ export const billServices = {
       const currency = await functionalOf(ctx);
       const noteLines = [];
       let billId: string | null = null;
+      // Two lines of one return can name the same receipt line, so they share its running totals.
+      const totalsOf = new Map<string, { slices: BilledSlice[]; returned: string }>();
       for (const line of lines) {
         const src = receiptLineOf.get(line.receiptLineId);
         if (!src) continue;
-        const billed = await postedBilled(ctx, src.id);
-        if (!qtyGt(billed.qty, '0') || !billed.billId) continue;
-        billId = billed.billId;
-        const giveBack = Decimal.min(
-          new Decimal(line.quantity),
-          new Decimal(billed.qty),
-        ).toString();
-        const billedAmount = minorTimes(giveBack, billed.unitPrice);
-        const stockCost = costs.get(line.id) ?? minorTimes(line.quantity, src.unitPrice);
-        const billedCost = portion(stockCost, giveBack, line.quantity);
-        const delta = billedAmount - billedCost;
+        const totals = totalsOf.get(src.id) ?? {
+          slices: await billedSlices(ctx, src.id),
+          returned: await returnedOf(ctx, src.id),
+        };
+        totalsOf.set(src.id, totals);
+        const returned = qtyAdd(totals.returned, line.quantity);
+        // A stock line costs what its movement took out. Another line costs its receipt price.
+        const cost =
+          costs.get(line.id) ??
+          minorTimes(returned, src.unitPrice) - minorTimes(totals.returned, src.unitPrice);
+        totals.returned = returned;
         const dimensions = src.dimensions;
+        // A return takes billed units first. Each one goes back at the price of its bill.
+        let unbilled = new Decimal(line.quantity);
+        let billedAmount = 0n;
+        const givenBack = [];
+        for (const slice of totals.slices) {
+          const quantity = Decimal.min(unbilled, slice.open);
+          if (!quantity.gt(0)) continue;
+          const before = slice.billed.sub(slice.open);
+          // The difference of two running totals, so rounded parts add up to the billed amount.
+          const amount =
+            minorTimes(before.add(quantity).toString(), slice.unitPrice) -
+            minorTimes(before.toString(), slice.unitPrice);
+          slice.open = slice.open.sub(quantity);
+          unbilled = unbilled.sub(quantity);
+          billedAmount += amount;
+          billId ??= slice.billId;
+          givenBack.push({ quantity: quantity.toString(), unitPrice: slice.unitPrice, amount });
+        }
+        // Goods received not invoiced gets back the accrual of the unbilled units and the bill
+        // value of the others. The rest of the cost is variance.
+        const delta = billedAmount + minorTimes(unbilled.toString(), src.unitPrice) - cost;
         if (!src.itemId || !(await isStock(ctx, src.itemId))) {
           if (src.accountId) {
             await ctx.plugin(accountingRef).postJournal({
@@ -907,8 +975,8 @@ export const billServices = {
               postingDate: row.postingDate,
               source: { type: 'procurement.return', id: line.id },
               lines: [
-                withDims({ account: { id: src.accountId }, amount: -billedCost }, dimensions),
-                withDims({ account: { mapping: GRNI_MAPPING }, amount: billedCost }, dimensions),
+                withDims({ account: { id: src.accountId }, amount: -cost }, dimensions),
+                withDims({ account: { mapping: GRNI_MAPPING }, amount: cost }, dimensions),
               ],
             });
           }
@@ -924,15 +992,18 @@ export const billServices = {
             ],
           });
         }
-        noteLines.push({
-          quantity: giveBack,
-          unitPrice: billed.unitPrice.toString(),
-          amount: billedAmount,
-          account: { mapping: GRNI_MAPPING },
-          ...(src.description ? { description: src.description } : {}),
-          ...(Object.keys(dimensions).length ? { dimensions } : {}),
-          ref: { type: 'procurement.receiptLine', id: src.id },
-        });
+        if (!givenBack.length) continue;
+        for (const part of givenBack) {
+          noteLines.push({
+            quantity: part.quantity,
+            unitPrice: part.unitPrice.toString(),
+            amount: part.amount,
+            account: { mapping: GRNI_MAPPING },
+            ...(src.description ? { description: src.description } : {}),
+            ...(Object.keys(dimensions).length ? { dimensions } : {}),
+            ref: { type: 'procurement.receiptLine', id: src.id },
+          });
+        }
         await ctx.tx
           .update(supplierReturnLine)
           .set({ amount: billedAmount })
@@ -1098,18 +1169,6 @@ export const billServices = {
     },
   }),
 };
-
-function portion(total: bigint, part: string, whole: string): bigint {
-  const base = new Decimal(whole);
-  if (base.isZero()) return 0n;
-  return BigInt(
-    new Decimal(total.toString())
-      .mul(part)
-      .div(base)
-      .toDecimalPlaces(0, Decimal.ROUND_HALF_EVEN)
-      .toFixed(0),
-  );
-}
 
 async function findReceiptDirect(ctx: ServiceContext, id: string) {
   const [row] = await ctx.tx

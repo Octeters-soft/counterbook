@@ -714,6 +714,70 @@ describe('procurement', () => {
     expect(first(status.lines).returned).toBe('4');
   });
 
+  // Order 10, receive 6, bill part of it, then return all 6. `owed` is payables after each return.
+  const cases = [
+    {
+      name: 'one bill',
+      price: 500n,
+      bills: [['4', 500n]],
+      returns: ['3', '3'],
+      owed: [-500n, 0n],
+    },
+    {
+      name: 'bills at two prices',
+      price: 500n,
+      bills: [
+        ['2', 600n],
+        ['2', 500n],
+      ],
+      returns: ['1', '2', '3'],
+      owed: [-1_600n, -500n, 0n],
+    },
+    {
+      name: 'part units that round',
+      price: 7n,
+      bills: [['1', 7n]],
+      returns: ['0.5', '0.5', '5'],
+      owed: [-3n, 0n, 0n],
+    },
+  ] as const;
+
+  it.each(cases.flatMap((c) => [true, false].map((stocked) => ({ ...c, stocked }))))(
+    'gives back no more than was billed across returns: $name, stocked $stocked',
+    async ({ price, bills, returns, owed, stocked }) => {
+      const o = await newOrg();
+      const api = t.core.api;
+      await api.procurement.configure({ priceTolerancePct: 20 }, o.ctx);
+      const plan = await materialsBudget(o);
+      const item = stocked
+        ? { itemId: o.cement }
+        : { itemId: o.service, accountId: o.acct['5400'] ?? '' };
+      const order = await openOrder(o, [{ ...item, quantity: '10', unitPrice: price }]);
+      const receipt = await receive(o, order.id, [
+        { orderLineId: first(order.lines).id, quantity: '6' },
+      ]);
+      const receiptLineId = first(receipt.lines).id;
+      for (const [quantity, unitPrice] of bills) {
+        await bill(o, [{ receiptLineId, quantity, unitPrice }]);
+      }
+      for (const [i, quantity] of returns.entries()) {
+        const draft = await api.procurement.createSupplierReturn(
+          {
+            receiptId: receipt.id,
+            postingDate: '2026-03-12',
+            lines: [{ receiptLineId, quantity }],
+          },
+          o.ctx,
+        );
+        await api.procurement.postSupplierReturn({ id: draft.id }, o.ctx);
+        expect(await gl(o, '2100')).toBe(owed[i]);
+      }
+      // Goods received not invoiced, stock, expense and variance all clear.
+      for (const code of ['2150', '1300', '5400', '5450']) expect(await gl(o, code)).toBe(0n);
+      expect((await budgetLine(o, plan.id)).consumed).toBe('0');
+    },
+  );
+
   it('records a direct purchase with payment', async () => {
     const o = await newOrg();
     const api = t.core.api;
