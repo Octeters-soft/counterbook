@@ -472,6 +472,75 @@ describe('trade documents', () => {
     expect(fetched).toMatchObject({ number: 'PB-FY26-00001', partyId: s.id });
   });
 
+  it('lists documents by dimensions, on the header or on any line', async () => {
+    const org = await tradeOrg(t);
+    const api = t.core.api.accounting;
+    await api.defineDimension({ key: 'project', label: 'Project' }, org.ctx);
+    for (const code of ['P', 'Q']) {
+      await api.upsertDimensionValue({ key: 'project', code, label: code }, org.ctx);
+    }
+    const s = await supplier(t, org.ctx);
+    const bill = async (extra: {
+      dimensions?: Record<string, string>;
+      lineDimensions?: Record<string, string>;
+    }) => {
+      const created = await api.createPurchaseBill(
+        {
+          partyId: s.id,
+          documentDate: '2026-01-12',
+          currency: USD,
+          ...(extra.dimensions ? { dimensions: extra.dimensions } : {}),
+          lines: [
+            {
+              account: { code: '5100' },
+              amount: 100n,
+              ...(extra.lineDimensions ? { dimensions: extra.lineDimensions } : {}),
+            },
+          ],
+        },
+        org.ctx,
+      );
+      return created.id;
+    };
+    const onHeader = await bill({ dimensions: { project: 'P' } });
+    const onLine = await bill({ lineDimensions: { project: 'P' } });
+    const other = await bill({ dimensions: { project: 'Q' } });
+    // The line wins over the header, as it does when the document posts.
+    const overridden = await bill({
+      dimensions: { project: 'Q' },
+      lineDimensions: { project: 'P' },
+    });
+    const none = await bill({});
+    const ids = async (dimensions: Record<string, string>) =>
+      (await api.listDocuments({ dimensions }, org.ctx)).items.map((d) => d.id).sort();
+    expect(await ids({ project: 'P' })).toEqual([onHeader, onLine, overridden].sort());
+    expect(await ids({ project: 'Q' })).toEqual([other].sort());
+    expect(await ids({ project: 'R' })).toEqual([]);
+    expect((await api.listDocuments({}, org.ctx)).items).toHaveLength(5);
+    expect(
+      (await api.listDocuments({ dimensions: { project: 'P' }, limit: 2 }, org.ctx)).items,
+    ).toHaveLength(2);
+    expect(none).toBeTruthy();
+
+    // A payment carries its dimensions on the header.
+    const paid = await api.createPayment(
+      {
+        direction: 'out',
+        partyId: s.id,
+        method: 'transfer',
+        account: { code: '1100' },
+        amount: 10n,
+        postingDate: '2026-02-01',
+        currency: USD,
+        purpose: 'advance',
+        dimensions: { project: 'Q' },
+      },
+      org.ctx,
+    );
+    expect(await ids({ project: 'Q' })).toEqual([other, paid.id].sort());
+    expect(await ids({ project: 'P' })).not.toContain(paid.id);
+  });
+
   it('checks parties, accounts, currency and permissions', async () => {
     const org = await tradeOrg(t);
     const api = t.core.api.accounting;

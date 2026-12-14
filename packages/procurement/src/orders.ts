@@ -2,8 +2,18 @@
 import { budgetRef } from '@counterbook/budget';
 import { defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import {
+  anyLine,
+  groupBy,
+  newestFirst,
+  olderThan,
+  PageInput,
+  pageOutput,
+  requireCursor,
+  takePage,
+} from './lists.js';
 import {
   Dimensions,
   Id,
@@ -27,11 +37,15 @@ import {
   nextNumber,
   orderLines,
   requireSupplier,
+  contentOf,
+  requireVersion,
   runChecks,
   runLineChecks,
   sameHash,
+  sharedDimensions,
   subjectOf,
   transition,
+  bump,
 } from './support.js';
 
 const OrderLineIn = z.object({
@@ -65,6 +79,7 @@ const LineOut = z.object({
 
 const OrderOut = z.object({
   id: z.string(),
+  rowVersion: z.number().int(),
   number: z.string().nullable(),
   partyId: z.string(),
   status: z.string(),
@@ -79,11 +94,13 @@ function dims(input: { dimensions?: Record<string, string> | undefined }): Recor
   return input.dimensions ?? {};
 }
 
-async function presentOrder(ctx: ServiceContext, id: string) {
-  const row = await loadOrder(ctx, id, false);
-  const lines = await orderLines(ctx, id);
+function shapeOrder(
+  row: typeof purchaseOrder.$inferSelect,
+  lines: readonly (typeof purchaseOrderLine.$inferSelect)[],
+) {
   return {
     id: row.id,
+    rowVersion: row.rowVersion,
     number: row.number,
     partyId: row.partyId,
     status: row.status,
@@ -105,6 +122,11 @@ async function presentOrder(ctx: ServiceContext, id: string) {
       taxCategory: l.taxCategory,
     })),
   };
+}
+
+async function presentOrder(ctx: ServiceContext, id: string) {
+  const row = await loadOrder(ctx, id, false);
+  return shapeOrder(row, await orderLines(ctx, id));
 }
 
 async function placeHolds(
@@ -153,7 +175,12 @@ async function openOrder(ctx: ServiceContext, id: string) {
   if (current.status === 'open') return presentOrder(ctx, id);
   await ctx.tx
     .update(purchaseOrder)
-    .set({ status: 'open', holdReason: null, updatedAt: new Date() })
+    .set({
+      status: 'open',
+      holdReason: null,
+      updatedAt: new Date(),
+      rowVersion: bump(purchaseOrder),
+    })
     .where(eq(purchaseOrder.id, id));
   await ctx.audit({
     action: 'procurement.order.opened',
@@ -268,37 +295,90 @@ export const orderServices = {
     input: z.object({
       status: z.enum(ORDER_STATUSES).optional(),
       partyId: Id.optional(),
-      limit: z.number().int().min(1).max(200).default(50),
+      ...PageInput,
     }),
-    output: z.array(
-      z.object({
-        id: z.string(),
-        number: z.string().nullable(),
-        partyId: z.string(),
-        status: z.string(),
-      }),
-    ),
+    output: pageOutput(OrderOut),
     permission: 'procurement.read',
     kind: 'query',
     async handler(input, ctx) {
+      const t = purchaseOrder;
+      const l = purchaseOrderLine;
+      await requireCursor(ctx, t, input.before);
       const rows = await ctx.tx
         .select()
-        .from(purchaseOrder)
+        .from(t)
         .where(
           and(
-            eq(purchaseOrder.organizationId, ctx.organizationId),
-            input.status ? eq(purchaseOrder.status, input.status) : undefined,
-            input.partyId ? eq(purchaseOrder.partyId, input.partyId) : undefined,
+            eq(t.organizationId, ctx.organizationId),
+            input.status ? eq(t.status, input.status) : undefined,
+            input.partyId ? eq(t.partyId, input.partyId) : undefined,
+            anyLine(ctx, l, eq(l.orderId, t.id), l.dimensions, input.dimensions),
+            olderThan(ctx, t, input.before),
           ),
         )
-        .orderBy(desc(purchaseOrder.createdAt))
-        .limit(input.limit);
-      return rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        partyId: r.partyId,
-        status: r.status,
-      }));
+        .orderBy(...newestFirst(t))
+        .limit(input.limit + 1);
+      const page = takePage(rows, input.limit);
+      const lines = page.rows.length
+        ? await ctx.tx
+            .select()
+            .from(l)
+            .where(
+              inArray(
+                l.orderId,
+                page.rows.map((r) => r.id),
+              ),
+            )
+            .orderBy(asc(l.lineNo))
+        : [];
+      const byOrder = groupBy(lines, (x) => x.orderId);
+      return {
+        items: page.rows.map((r) => shapeOrder(r, byOrder.get(r.id) ?? [])),
+        next: page.next,
+      };
+    },
+  }),
+
+  updateOrder: defineService({
+    input: z.object({
+      id: Id,
+      rowVersion: z.number().int().positive(),
+      partyId: Id,
+      documentDate: IsoDate,
+      lines: z.array(OrderLineIn).min(1).max(400),
+      customFields: z.record(z.string(), z.unknown()).optional(),
+    }),
+    output: OrderOut,
+    permission: 'procurement.buy',
+    kind: 'mutation',
+    async handler(input, ctx) {
+      const row = await loadOrder(ctx, input.id);
+      transition(row.id, row.status, 'draft', ['draft']);
+      requireVersion(row, input.rowVersion);
+      await requireSupplier(ctx, input.partyId);
+      const content = contentOf(input);
+      const { customFields } = ctx.extensionFields.parse(
+        'procurement.purchase_order',
+        input.customFields ?? {},
+      );
+      await ctx.tx.delete(purchaseOrderLine).where(eq(purchaseOrderLine.orderId, row.id));
+      await insertLines(ctx, row.id, input.lines);
+      await ctx.tx
+        .update(purchaseOrder)
+        .set({
+          partyId: input.partyId,
+          documentDate: input.documentDate,
+          contentHash: hashOf(content),
+          customFields,
+          updatedAt: new Date(),
+          rowVersion: bump(purchaseOrder),
+        })
+        .where(eq(purchaseOrder.id, row.id));
+      await ctx.audit({
+        action: 'procurement.order.updated',
+        entity: { type: 'procurement.order', id: row.id },
+      });
+      return presentOrder(ctx, row.id);
     },
   }),
 
@@ -334,7 +414,7 @@ export const orderServices = {
       const number = row.number ?? (await nextNumber(ctx, 'procurement.order', row.documentDate));
       await ctx.tx
         .update(purchaseOrder)
-        .set({ number, updatedAt: new Date() })
+        .set({ number, updatedAt: new Date(), rowVersion: bump(purchaseOrder) })
         .where(eq(purchaseOrder.id, row.id));
       const decision = await runChecks(
         ctx,
@@ -346,6 +426,7 @@ export const orderServices = {
           currency.code,
           row.documentDate,
           ctx.actor,
+          { dimensions: sharedDimensions(lines), partyId: row.partyId },
         ),
       );
       await ctx.audit({
@@ -356,7 +437,12 @@ export const orderServices = {
       if (decision.decision === 'hold') {
         await ctx.tx
           .update(purchaseOrder)
-          .set({ status: 'submitted', holdReason: decision.reason ?? null, updatedAt: new Date() })
+          .set({
+            status: 'submitted',
+            holdReason: decision.reason ?? null,
+            updatedAt: new Date(),
+            rowVersion: bump(purchaseOrder),
+          })
           .where(eq(purchaseOrder.id, row.id));
         return presentOrder(ctx, row.id);
       }
@@ -379,7 +465,12 @@ export const orderServices = {
       if (input.decision === 'rejected') {
         await ctx.tx
           .update(purchaseOrder)
-          .set({ status: 'draft', holdReason: input.reason ?? null, updatedAt: new Date() })
+          .set({
+            status: 'draft',
+            holdReason: input.reason ?? null,
+            updatedAt: new Date(),
+            rowVersion: bump(purchaseOrder),
+          })
           .where(eq(purchaseOrder.id, row.id));
         return presentOrder(ctx, row.id);
       }
@@ -408,7 +499,7 @@ export const orderServices = {
       const revision = row.revision + 1;
       await ctx.tx
         .update(purchaseOrder)
-        .set({ revision, updatedAt: new Date() })
+        .set({ revision, updatedAt: new Date(), rowVersion: bump(purchaseOrder) })
         .where(eq(purchaseOrder.id, row.id));
       await placeHolds(ctx, { ...row, revision }, await orderLines(ctx, row.id));
       await ctx.audit({
@@ -434,7 +525,7 @@ export const orderServices = {
       await lockOrder(ctx, row.id);
       await ctx.tx
         .update(purchaseOrder)
-        .set({ status: 'closed', updatedAt: new Date() })
+        .set({ status: 'closed', updatedAt: new Date(), rowVersion: bump(purchaseOrder) })
         .where(eq(purchaseOrder.id, row.id));
       await ctx.audit({
         action: 'procurement.order.closed',
@@ -464,7 +555,7 @@ export const orderServices = {
       }
       await ctx.tx
         .update(purchaseOrder)
-        .set({ status: 'cancelled', updatedAt: new Date() })
+        .set({ status: 'cancelled', updatedAt: new Date(), rowVersion: bump(purchaseOrder) })
         .where(eq(purchaseOrder.id, row.id));
       return presentOrder(ctx, row.id);
     },

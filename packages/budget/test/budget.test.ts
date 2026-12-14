@@ -6,7 +6,7 @@ import {
   dimensionsPoint,
   type ChartOfAccountsTemplate,
 } from '@counterbook/accounting';
-import { contribute, definePlugin, uuidv7 } from '@counterbook/core';
+import { auditSinkPoint, contribute, definePlugin, uuidv7 } from '@counterbook/core';
 import type { CallContext } from '@counterbook/core';
 import { ledger } from '@counterbook/ledger';
 import { party } from '@counterbook/party';
@@ -17,6 +17,7 @@ import fc from 'fast-check';
 import { actualSourcesPoint, budget, submissionChecksPoint } from '../src/index.js';
 
 const gate = { holdBudget: false };
+const audits: { organizationId: string; action: string; data?: unknown }[] = [];
 
 const template: ChartOfAccountsTemplate = {
   id: 'budget-test',
@@ -134,11 +135,29 @@ const plugins = [
       contribute(actualSourcesPoint, { sourceType: 'payroll', mode: 'ignore' }),
     ],
   }),
-  testAuthorizer(
-    (permission, actor) =>
-      permission !== 'budget.override' ||
-      (actor.type === 'user' && actor.userId.startsWith('manager')),
-  ),
+  definePlugin({
+    id: 'budget-test-audit',
+    version: '0.0.0',
+    contributes: [
+      contribute(auditSinkPoint, {
+        record: (record, ctx) => {
+          audits.push({
+            organizationId: ctx.organizationId,
+            action: record.action,
+            data: record.data,
+          });
+          return Promise.resolve();
+        },
+      }),
+    ],
+  }),
+  testAuthorizer((permission, actor) => {
+    const user = actor.type === 'user' ? actor.userId : '';
+    if (permission === 'budget.override') return user.startsWith('manager');
+    // A clerk holds budget.write but not budget.approve.
+    if (permission === 'budget.approve') return !user.startsWith('clerk');
+    return true;
+  }),
 ] as const;
 
 let t: TestCore<typeof plugins>;
@@ -155,6 +174,7 @@ const DATE = '2026-06-15';
 interface Org {
   ctx: CallContext;
   manager: CallContext;
+  clerk: CallContext;
   acct: Record<string, string>;
 }
 
@@ -182,7 +202,11 @@ async function newOrg(): Promise<Org> {
     organizationId: ctx.organizationId ?? '',
     actor: testUser('manager-budget'),
   });
-  return { ctx, manager, acct };
+  const clerk = testCallContext({
+    organizationId: ctx.organizationId ?? '',
+    actor: testUser('clerk-budget'),
+  });
+  return { ctx, manager, clerk, acct };
 }
 
 function lineOf<T extends { accountId: string }>(
@@ -732,5 +756,150 @@ describe('budgets', () => {
     });
     expect(codes.filter((c) => c === 'ok')).toHaveLength(1);
     expect(codes.filter((c) => c === 'BUDGET_EXCEEDED')).toHaveLength(1);
+  });
+
+  describe('setBudgetPolicy', () => {
+    async function approved(org: Org, policy: typeof stop | Record<string, string>) {
+      const api = t.core.api;
+      const draft = await api.budget.createBudget(
+        {
+          code: `policy-${uuidv7().slice(-6)}`,
+          name: 'Policy change',
+          from: '2026-01-01',
+          to: '2026-12-31',
+          policy: policy as typeof stop,
+          thresholds: [80, 100],
+          lines: [{ accountId: org.acct['5400'] ?? '', amount: 1_000n }],
+        },
+        org.ctx,
+      );
+      return api.budget.submitBudget({ id: draft.id }, org.ctx);
+    }
+
+    const over = (org: Org, id: string) => ({
+      date: DATE,
+      source: { type: 'order', id },
+      accountId: org.acct['5400'] ?? '',
+      amount: 5_000n,
+    });
+
+    it('moves warn to stop from the next commit and leaves commitments and thresholds alone', async () => {
+      const org = await newOrg();
+      const api = t.core.api;
+      const budget = await approved(org, { requisition: 'warn', order: 'warn', actual: 'warn' });
+      await api.budget.commit(over(org, 'po-1'), org.ctx);
+      const before = lineOf(await api.budget.budgetReport({ budgetId: budget.id }, org.ctx));
+
+      const changed = await api.budget.setBudgetPolicy(
+        {
+          id: budget.id,
+          rowVersion: budget.rowVersion,
+          policy: { requisition: 'warn', order: 'stop', actual: 'warn' },
+        },
+        org.clerk,
+      );
+      expect(changed.policy).toEqual({ requisition: 'warn', order: 'stop', actual: 'warn' });
+      expect(changed.rowVersion).toBe(budget.rowVersion + 1);
+      expect(changed.thresholds).toEqual([80, 100]);
+      expect(changed.version).toBe(budget.version);
+      await expect(api.budget.commit(over(org, 'po-2'), org.ctx)).rejects.toMatchObject({
+        code: 'BUDGET_EXCEEDED',
+      });
+      const after = lineOf(await api.budget.budgetReport({ budgetId: budget.id }, org.ctx));
+      expect(after).toMatchObject({ committed: before.committed, amount: before.amount });
+      const entries = audits.filter(
+        (a) => a.organizationId === org.ctx.organizationId && a.action === 'budget.policy',
+      );
+      expect(entries).toHaveLength(1);
+      expect(entries[0]?.data).toMatchObject({
+        from: { order: 'warn' },
+        to: { order: 'stop' },
+      });
+    });
+
+    it('lets only a holder of budget.approve lower a control', async () => {
+      const org = await newOrg();
+      const api = t.core.api;
+      const budget = await approved(org, stop);
+      const weaker = {
+        id: budget.id,
+        rowVersion: budget.rowVersion,
+        policy: { requisition: 'stop', order: 'warn', actual: 'stop' },
+      } as const;
+      await expect(api.budget.setBudgetPolicy(weaker, org.clerk)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      expect((await api.budget.getBudget({ id: budget.id }, org.ctx)).policy).toEqual(stop);
+      const done = await api.budget.setBudgetPolicy(weaker, org.ctx);
+      expect(done.policy.order).toBe('warn');
+    });
+
+    it('refuses a draft, a closed budget and a budget held for revision', async () => {
+      const org = await newOrg();
+      const api = t.core.api;
+      const policy = { requisition: 'warn', order: 'stop', actual: 'warn' } as const;
+      const draft = await api.budget.createBudget(
+        {
+          code: `d-${uuidv7().slice(-6)}`,
+          name: 'Draft',
+          from: '2026-01-01',
+          to: '2026-12-31',
+          policy: stop,
+          lines: [{ accountId: org.acct['5400'] ?? '', amount: 1_000n }],
+        },
+        org.ctx,
+      );
+      await expect(
+        api.budget.setBudgetPolicy({ id: draft.id, rowVersion: draft.rowVersion, policy }, org.ctx),
+      ).rejects.toMatchObject({ code: 'BUDGET_INVALID_TRANSITION' });
+
+      const open = await approved(org, stop);
+      const closed = await api.budget.closeBudget(
+        { id: open.id, rowVersion: open.rowVersion },
+        org.ctx,
+      );
+      await expect(
+        api.budget.setBudgetPolicy(
+          { id: closed.id, rowVersion: closed.rowVersion, policy },
+          org.ctx,
+        ),
+      ).rejects.toMatchObject({ code: 'BUDGET_INVALID_TRANSITION' });
+
+      const base = await approved(org, stop);
+      gate.holdBudget = true;
+      try {
+        const held = await api.budget.reviseBudget(
+          {
+            id: base.id,
+            rowVersion: base.rowVersion,
+            lines: [{ accountId: org.acct['5400'] ?? '', amount: 2_000n }],
+          },
+          org.ctx,
+        );
+        expect(held.status).toBe('submitted');
+        await expect(
+          api.budget.setBudgetPolicy({ id: held.id, rowVersion: held.rowVersion, policy }, org.ctx),
+        ).rejects.toMatchObject({ code: 'BUDGET_INVALID_TRANSITION' });
+      } finally {
+        gate.holdBudget = false;
+      }
+    });
+
+    it('refuses a stale row version', async () => {
+      const org = await newOrg();
+      const api = t.core.api;
+      const budget = await approved(org, stop);
+      const policy = { requisition: 'stop', order: 'stop', actual: 'stop' } as const;
+      await api.budget.setBudgetPolicy(
+        { id: budget.id, rowVersion: budget.rowVersion, policy },
+        org.ctx,
+      );
+      await expect(
+        api.budget.setBudgetPolicy(
+          { id: budget.id, rowVersion: budget.rowVersion, policy },
+          org.ctx,
+        ),
+      ).rejects.toMatchObject({ code: 'BUDGET_VERSION_CONFLICT' });
+    });
   });
 });

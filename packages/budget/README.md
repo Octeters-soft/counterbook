@@ -39,3 +39,10 @@ await api.budgetReport({ budgetId: draft.id }, ctx);
 transaction). `warn` posts it and emits `budget.budget.exceeded`. `ignore` posts it.
 Threshold monitors emit `budget.threshold.crossed` when the line's available balance falls to
 the threshold.
+
+`setBudgetPolicy({ id, rowVersion, policy })` changes the `stop`, `warn` or `ignore` setting of
+an approved budget without a revision. It applies from the next check. Commitments, thresholds
+and monitors stay as they are. Making a stage stricter needs `budget.write`. Making any stage
+weaker also needs `budget.approve`. A budget that is not approved, including one held for a
+revision, is refused with `BUDGET_INVALID_TRANSITION`. A stale `rowVersion` gives
+`BUDGET_VERSION_CONFLICT`. The change is audited as `budget.policy` with the old and new policy.

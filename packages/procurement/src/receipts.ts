@@ -5,8 +5,18 @@ import { defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { Decimal } from '@counterbook/core/money';
 import { inventoryRef } from '@counterbook/inventory';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
 import { z } from 'zod';
+import {
+  anyLine,
+  groupBy,
+  newestFirst,
+  olderThan,
+  PageInput,
+  pageOutput,
+  requireCursor,
+  takePage,
+} from './lists.js';
 import {
   GRNI_MAPPING,
   Id,
@@ -17,7 +27,13 @@ import {
   Qty,
   receiptPosted,
 } from './model.js';
-import { billMatch, billMatchLine, goodsReceipt, goodsReceiptLine } from './schema.js';
+import {
+  RECEIPT_STATUSES,
+  billMatch,
+  billMatchLine,
+  goodsReceipt,
+  goodsReceiptLine,
+} from './schema.js';
 import {
   acceptedOf,
   hashOf,
@@ -32,13 +48,18 @@ import {
   qtyGt,
   receiptCap,
   receiptLines,
+  contentOf,
+  requireVersion,
   returnedOf,
   sameHash,
+  transition,
   tolerancesOf,
+  bump,
 } from './support.js';
 
 const ReceiptOut = z.object({
   id: z.string(),
+  rowVersion: z.number().int(),
   number: z.string().nullable(),
   orderId: z.string().nullable(),
   partyId: z.string(),
@@ -55,15 +76,18 @@ const ReceiptOut = z.object({
       quantityAccepted: z.string(),
       quantityRejected: z.string(),
       unitPrice: z.bigint(),
+      dimensions: z.record(z.string(), z.string()),
     }),
   ),
 });
 
-async function presentReceipt(ctx: ServiceContext, id: string) {
-  const row = await loadReceipt(ctx, id, false);
-  const lines = await receiptLines(ctx, id);
+function shapeReceipt(
+  row: typeof goodsReceipt.$inferSelect,
+  lines: readonly (typeof goodsReceiptLine.$inferSelect)[],
+) {
   return {
     id: row.id,
+    rowVersion: row.rowVersion,
     number: row.number,
     orderId: row.orderId,
     partyId: row.partyId,
@@ -79,8 +103,14 @@ async function presentReceipt(ctx: ServiceContext, id: string) {
       quantityAccepted: l.quantityAccepted,
       quantityRejected: l.quantityRejected,
       unitPrice: l.unitPrice,
+      dimensions: l.dimensions,
     })),
   };
+}
+
+async function presentReceipt(ctx: ServiceContext, id: string) {
+  const row = await loadReceipt(ctx, id, false);
+  return shapeReceipt(row, await receiptLines(ctx, id));
 }
 
 async function findReceipt(ctx: ServiceContext, id: string) {
@@ -181,6 +211,7 @@ export async function postReceiptById(ctx: ServiceContext, id: string) {
       movementId,
       postedEntryId,
       updatedAt: new Date(),
+      rowVersion: bump(goodsReceipt),
     })
     .where(eq(goodsReceipt.id, row.id));
   await ctx.audit({
@@ -204,25 +235,59 @@ export async function billedQty(ctx: ServiceContext, receiptLineId: string): Pro
     .reduce((sum, r) => qtyAdd(sum, r.qty), '0');
 }
 
+const ReceiptFields = {
+  locationId: Id.optional(),
+  postingDate: IsoDate,
+  lines: z
+    .array(
+      z.object({
+        orderLineId: Id,
+        quantityAccepted: Qty,
+        quantityRejected: Qty.default('0'),
+      }),
+    )
+    .min(1)
+    .max(400),
+  customFields: z.record(z.string(), z.unknown()).optional(),
+};
+
+async function insertReceiptLines(
+  ctx: ServiceContext,
+  receiptId: string,
+  orderId: string,
+  lines: readonly z.output<z.ZodObject<typeof ReceiptFields>>['lines'][number][],
+): Promise<void> {
+  const known = new Map((await orderLines(ctx, orderId)).map((l) => [l.id, l]));
+  let lineNo = 0;
+  for (const line of lines) {
+    const src = known.get(line.orderLineId);
+    if (!src) throw new ProcurementInvalid({ reason: 'order_line' });
+    if (!qtyGt(line.quantityAccepted, '0') && !qtyGt(line.quantityRejected, '0')) {
+      throw new ProcurementInvalid({ reason: 'quantity' });
+    }
+    lineNo += 1;
+    await ctx.tx.insert(goodsReceiptLine).values({
+      id: uuidv7(),
+      receiptId,
+      organizationId: ctx.organizationId,
+      lineNo,
+      orderLineId: src.id,
+      itemId: src.itemId,
+      description: src.description,
+      accountId: src.accountId,
+      quantityAccepted: line.quantityAccepted,
+      quantityRejected: line.quantityRejected,
+      unitId: src.unitId,
+      unitPrice: src.unitPrice,
+      dimensions: src.dimensions,
+      taxCategory: src.taxCategory,
+    });
+  }
+}
+
 export const receiptServices = {
   createReceipt: defineService({
-    input: z.object({
-      id: Id.optional(),
-      orderId: Id,
-      locationId: Id.optional(),
-      postingDate: IsoDate,
-      lines: z
-        .array(
-          z.object({
-            orderLineId: Id,
-            quantityAccepted: Qty,
-            quantityRejected: Qty.default('0'),
-          }),
-        )
-        .min(1)
-        .max(400),
-      customFields: z.record(z.string(), z.unknown()).optional(),
-    }),
+    input: z.object({ id: Id.optional(), orderId: Id, ...ReceiptFields }),
     output: ReceiptOut,
     permission: 'procurement.receive',
     kind: 'mutation',
@@ -233,7 +298,6 @@ export const receiptServices = {
       }
       const order = await loadOrder(ctx, input.orderId);
       if (order.status !== 'open') throw new ProcurementOrderClosed({ orderId: order.id });
-      const known = new Map((await orderLines(ctx, order.id)).map((l) => [l.id, l]));
       const id = input.id ?? uuidv7();
       const { customFields } = ctx.extensionFields.parse(
         'procurement.goods_receipt',
@@ -249,32 +313,102 @@ export const receiptServices = {
         contentHash: hash,
         customFields,
       });
-      let lineNo = 0;
-      for (const line of input.lines) {
-        const src = known.get(line.orderLineId);
-        if (!src) throw new ProcurementInvalid({ reason: 'order_line' });
-        if (!qtyGt(line.quantityAccepted, '0') && !qtyGt(line.quantityRejected, '0')) {
-          throw new ProcurementInvalid({ reason: 'quantity' });
-        }
-        lineNo += 1;
-        await ctx.tx.insert(goodsReceiptLine).values({
-          id: uuidv7(),
-          receiptId: id,
-          organizationId: ctx.organizationId,
-          lineNo,
-          orderLineId: src.id,
-          itemId: src.itemId,
-          description: src.description,
-          accountId: src.accountId,
-          quantityAccepted: line.quantityAccepted,
-          quantityRejected: line.quantityRejected,
-          unitId: src.unitId,
-          unitPrice: src.unitPrice,
-          dimensions: src.dimensions,
-          taxCategory: src.taxCategory,
-        });
-      }
+      await insertReceiptLines(ctx, id, order.id, input.lines);
       return presentReceipt(ctx, id);
+    },
+  }),
+
+  updateReceipt: defineService({
+    input: z.object({ id: Id, rowVersion: z.number().int().positive(), ...ReceiptFields }),
+    output: ReceiptOut,
+    permission: 'procurement.receive',
+    kind: 'mutation',
+    async handler(input, ctx) {
+      const row = await loadReceipt(ctx, input.id);
+      transition(row.id, row.status, 'draft', ['draft']);
+      requireVersion(row, input.rowVersion);
+      // A receipt of a direct purchase has no order and is posted at once, so a draft has one.
+      if (!row.orderId) throw new ProcurementInvalid({ reason: 'receipt' });
+      const order = await loadOrder(ctx, row.orderId);
+      if (order.status !== 'open') throw new ProcurementOrderClosed({ orderId: order.id });
+      const fields = contentOf(input);
+      const content = { ...fields, orderId: row.orderId };
+      const { customFields } = ctx.extensionFields.parse(
+        'procurement.goods_receipt',
+        input.customFields ?? {},
+      );
+      await ctx.tx.delete(goodsReceiptLine).where(eq(goodsReceiptLine.receiptId, row.id));
+      await insertReceiptLines(ctx, row.id, order.id, input.lines);
+      await ctx.tx
+        .update(goodsReceipt)
+        .set({
+          locationId: input.locationId ?? null,
+          postingDate: input.postingDate,
+          contentHash: hashOf(content),
+          customFields,
+          updatedAt: new Date(),
+          rowVersion: bump(goodsReceipt),
+        })
+        .where(eq(goodsReceipt.id, row.id));
+      await ctx.audit({
+        action: 'procurement.receipt.updated',
+        entity: { type: 'procurement.receipt', id: row.id },
+      });
+      return presentReceipt(ctx, row.id);
+    },
+  }),
+
+  listReceipts: defineService({
+    input: z.object({
+      orderId: Id.optional(),
+      locationId: Id.optional(),
+      status: z.enum(RECEIPT_STATUSES).optional(),
+      from: IsoDate.optional(),
+      to: IsoDate.optional(),
+      ...PageInput,
+    }),
+    output: pageOutput(ReceiptOut),
+    permission: 'procurement.read',
+    kind: 'query',
+    async handler(input, ctx) {
+      const t = goodsReceipt;
+      const l = goodsReceiptLine;
+      await requireCursor(ctx, t, input.before);
+      const rows = await ctx.tx
+        .select()
+        .from(t)
+        .where(
+          and(
+            eq(t.organizationId, ctx.organizationId),
+            input.orderId ? eq(t.orderId, input.orderId) : undefined,
+            input.locationId ? eq(t.locationId, input.locationId) : undefined,
+            input.status ? eq(t.status, input.status) : undefined,
+            input.from ? gte(t.postingDate, input.from) : undefined,
+            input.to ? lte(t.postingDate, input.to) : undefined,
+            anyLine(ctx, l, eq(l.receiptId, t.id), l.dimensions, input.dimensions),
+            olderThan(ctx, t, input.before),
+          ),
+        )
+        .orderBy(...newestFirst(t))
+        .limit(input.limit + 1);
+      const page = takePage(rows, input.limit);
+      const lines = page.rows.length
+        ? await ctx.tx
+            .select()
+            .from(l)
+            .where(
+              inArray(
+                l.receiptId,
+                page.rows.map((r) => r.id),
+              ),
+            )
+            .orderBy(asc(l.lineNo))
+        : [];
+      const byReceipt = groupBy(lines, (x) => x.receiptId);
+      return {
+        items: page.rows.map((r) => shapeReceipt(r, byReceipt.get(r.id) ?? [])),
+        next: page.next,
+      };
     },
   }),
 
@@ -338,7 +472,7 @@ export const receiptServices = {
       }
       await ctx.tx
         .update(goodsReceipt)
-        .set({ status: 'reversed', updatedAt: new Date() })
+        .set({ status: 'reversed', updatedAt: new Date(), rowVersion: bump(goodsReceipt) })
         .where(eq(goodsReceipt.id, row.id));
       return presentReceipt(ctx, row.id);
     },

@@ -2,7 +2,8 @@
 import { canonicalJson, Conflict, defineService, NotFound, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, gte, inArray, lt, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import type { PgTable } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { accountsByIds, resolveAccount } from './accounts.js';
@@ -40,6 +41,7 @@ import {
   journalLine,
   payment,
   invoice,
+  invoiceLine,
 } from './schema.js';
 import {
   findTrade,
@@ -558,7 +560,29 @@ interface ListFilter {
   to?: string | undefined;
   before?: string | undefined;
   partyId?: string | undefined;
+  dimensions?: Record<string, string> | undefined;
   limit: number;
+}
+
+/**
+ * A document matches a dimension filter when at least one line, merged over the document's
+ * header dimensions (`{...header, ...line}`, as the lines post), holds every given entry.
+ */
+function lineDimensionsHold(
+  ctx: ServiceContext,
+  header: SQL,
+  line: { table: PgTable; link: SQL; dimensions: SQL },
+  filter: Record<string, string> | undefined,
+): SQL | undefined {
+  if (!filter || Object.keys(filter).length === 0) return undefined;
+  return exists(
+    ctx.tx
+      .select({ one: sql`1` })
+      .from(line.table)
+      .where(
+        and(line.link, sql`(${header} || ${line.dimensions}) @> ${JSON.stringify(filter)}::jsonb`),
+      ),
+  );
 }
 
 async function listJournals(ctx: ServiceContext, kinds: string[], f: ListFilter) {
@@ -571,6 +595,18 @@ async function listJournals(ctx: ServiceContext, kinds: string[], f: ListFilter)
   if (f.from) where.push(gte(journal.postingDate, f.from));
   if (f.to) where.push(lte(journal.postingDate, f.to));
   if (f.before) where.push(lt(journal.id, f.before));
+  where.push(
+    lineDimensionsHold(
+      ctx,
+      sql`${journal.dimensions}`,
+      {
+        table: journalLine,
+        link: eq(journalLine.journalId, journal.id),
+        dimensions: sql`${journalLine.dimensions}`,
+      },
+      f.dimensions,
+    ),
+  );
   if (f.partyId) {
     where.push(
       inArray(
@@ -607,6 +643,18 @@ async function listTrades(ctx: ServiceContext, kinds: string[], f: ListFilter) {
   if (f.to) where.push(lte(t.postingDate, f.to));
   if (f.before) where.push(lt(t.id, f.before));
   if (f.partyId) where.push(eq(t.partyId, f.partyId));
+  where.push(
+    lineDimensionsHold(
+      ctx,
+      sql`${t.dimensions}`,
+      {
+        table: invoiceLine,
+        link: eq(invoiceLine.documentId, t.id),
+        dimensions: sql`${invoiceLine.dimensions}`,
+      },
+      f.dimensions,
+    ),
+  );
   return ctx.tx
     .select()
     .from(t)
@@ -627,6 +675,10 @@ async function listPayments(ctx: ServiceContext, kinds: string[], f: ListFilter)
   if (f.to) where.push(lte(p.postingDate, f.to));
   if (f.before) where.push(lt(p.id, f.before));
   if (f.partyId) where.push(eq(p.partyId, f.partyId));
+  // A payment carries its dimensions on the header only.
+  if (f.dimensions && Object.keys(f.dimensions).length > 0) {
+    where.push(sql`${p.dimensions} @> ${JSON.stringify(f.dimensions)}::jsonb`);
+  }
   return ctx.tx
     .select()
     .from(p)
@@ -736,6 +788,7 @@ export const documentServices = {
       documentTypes: z.array(DocumentType).optional(),
       status: z.enum(DOCUMENT_STATUSES).optional(),
       partyId: z.uuid().optional(),
+      dimensions: Dimensions.optional(),
       from: IsoDate.optional(),
       to: IsoDate.optional(),
       limit: z.number().int().min(1).max(200).default(50),
@@ -754,6 +807,7 @@ export const documentServices = {
         to: input.to,
         before: input.before,
         partyId: input.partyId,
+        dimensions: input.dimensions,
         limit: input.limit,
       };
       const rows: { id: string; load: () => Promise<AnyDocumentOutput> }[] = [];

@@ -7,16 +7,27 @@ import { contribute, definePlugin, uuidv7 } from '@counterbook/core';
 import type { CallContext } from '@counterbook/core';
 import { inventory } from '@counterbook/inventory';
 import { item } from '@counterbook/item';
-import { ledger } from '@counterbook/ledger';
+import { clockPoint, ledger } from '@counterbook/ledger';
 import { party } from '@counterbook/party';
 import { createTestCore, testAuthorizer, testCallContext } from '@counterbook/test-utils';
 import type { TestCore } from '@counterbook/test-utils';
 import { sql } from 'drizzle-orm';
 import fc from 'fast-check';
 import { lineChecksPoint, procurement, submissionChecksPoint } from '../src/index.js';
+import { sharedDimensions } from '../src/support.js';
 
 const PROJECTS = ['p1', 'p2'];
-const gate = { holdOrders: false };
+const gate = {
+  holdOrders: false,
+  holdComparisons: false,
+  today: undefined as string | undefined,
+};
+const subjects: {
+  documentType: string;
+  documentId: string;
+  dimensions: Record<string, string>;
+  partyId?: string | undefined;
+}[] = [];
 
 const template: ChartOfAccountsTemplate = {
   id: 'procurement-test',
@@ -175,6 +186,33 @@ const plugins = [
               ? { decision: 'hold' as const, reason: 'review' }
               : { decision: 'proceed' as const },
           ),
+      }),
+      contribute(submissionChecksPoint, {
+        id: 'procurement-test.subjects',
+        documentTypes: ['procurement.requisition', 'procurement.comparison', 'procurement.order'],
+        check: (_ctx, subject) => {
+          subjects.push({
+            documentType: subject.documentType,
+            documentId: subject.documentId,
+            dimensions: { ...subject.dimensions },
+            partyId: subject.partyId,
+          });
+          return Promise.resolve({ decision: 'proceed' as const });
+        },
+      }),
+      contribute(submissionChecksPoint, {
+        id: 'procurement-test.comparisons',
+        documentTypes: ['procurement.comparison'],
+        check: () =>
+          Promise.resolve(
+            gate.holdComparisons
+              ? { decision: 'hold' as const, reason: 'review' }
+              : { decision: 'proceed' as const },
+          ),
+      }),
+      contribute(clockPoint, {
+        id: 'procurement-test.clock',
+        today: () => Promise.resolve(gate.today ?? new Date().toISOString().slice(0, 10)),
       }),
       contribute(lineChecksPoint, {
         id: 'procurement-test.noRed',
@@ -785,7 +823,7 @@ describe('procurement', () => {
         other.ctx,
       ),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    expect(await api.listOrders({}, other.ctx)).toEqual([]);
+    expect(await api.listOrders({}, other.ctx)).toEqual({ items: [], next: null });
     expect(await api.openReceipts({}, other.ctx)).toEqual([]);
     // A bill naming another tenant's receipt or order line is refused without saying anything
     // about it.
@@ -940,5 +978,885 @@ describe('procurement', () => {
       ),
       { numRuns: 8 },
     );
+  });
+});
+
+const subjectOf = (id: string) => subjects.find((s) => s.documentId === id);
+
+/** A requisition line of `quantity` cement for `project`. */
+function reqLine(o: Org, quantity: string, project: string | undefined = 'p1') {
+  return {
+    itemId: o.cement,
+    quantity,
+    estimatedPrice: 500n,
+    locationId: o.main,
+    dimensions: project ? { project } : {},
+  };
+}
+
+describe('procurement for host apps', () => {
+  describe('shared dimensions', () => {
+    it('keeps what every line holds and drops the rest', () => {
+      expect(sharedDimensions([])).toEqual({});
+      expect(
+        sharedDimensions([{ dimensions: { project: 'p1' } }, { dimensions: { project: 'p1' } }]),
+      ).toEqual({ project: 'p1' });
+      expect(
+        sharedDimensions([
+          { dimensions: { project: 'p1', site: 'a' } },
+          { dimensions: { project: 'p1', site: 'b' } },
+        ]),
+      ).toEqual({ project: 'p1' });
+      expect(
+        sharedDimensions([{ dimensions: { project: 'p1' } }, { dimensions: { project: 'p2' } }]),
+      ).toEqual({});
+      expect(sharedDimensions([{ dimensions: { project: 'p1' } }, { dimensions: {} }])).toEqual({});
+    });
+  });
+
+  describe('row version', () => {
+    it('starts at 1 and moves by one on every change', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      const req = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '5')] },
+        o.ctx,
+      );
+      expect(req.rowVersion).toBe(1);
+      const edited = await api.updateRequisition(
+        { id: req.id, rowVersion: 1, documentDate: DATE, lines: [reqLine(o, '6')] },
+        o.ctx,
+      );
+      expect(edited.rowVersion).toBe(2);
+      const approved = await api.submitRequisition({ id: req.id }, o.ctx);
+      expect(approved.rowVersion).toBeGreaterThan(2);
+      expect((await api.getRequisition({ id: req.id }, o.ctx)).rowVersion).toBe(
+        approved.rowVersion,
+      );
+
+      const rfq = await api.createRfq(
+        { documentDate: DATE, requisitionId: req.id, supplierIds: [o.supplier] },
+        o.ctx,
+      );
+      expect(rfq.rowVersion).toBe(1);
+      expect((await api.sendRfq({ id: rfq.id }, o.ctx)).rowVersion).toBe(2);
+
+      const order = await api.createOrder(
+        {
+          partyId: o.supplier,
+          documentDate: DATE,
+          lines: [{ itemId: o.cement, quantity: '1', unitPrice: 10n, locationId: o.main }],
+        },
+        o.ctx,
+      );
+      expect(order.rowVersion).toBe(1);
+      const open = await api.submitOrder({ id: order.id }, o.ctx);
+      expect(open.rowVersion).toBeGreaterThan(1);
+      const draft = await api.createReceipt(
+        {
+          orderId: open.id,
+          locationId: o.main,
+          postingDate: '2026-03-05',
+          lines: [{ orderLineId: first(open.lines).id, quantityAccepted: '1' }],
+        },
+        o.ctx,
+      );
+      expect(draft.rowVersion).toBe(1);
+      expect((await api.postReceipt({ id: draft.id }, o.ctx)).rowVersion).toBeGreaterThan(1);
+    });
+  });
+
+  describe('approval subjects', () => {
+    it('carries shared dimensions, and the party only when it is one', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      const one = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1', 'p1'), reqLine(o, '2', 'p1')] },
+        o.ctx,
+      );
+      await api.submitRequisition({ id: one.id }, o.ctx);
+      expect(subjectOf(one.id)).toMatchObject({ dimensions: { project: 'p1' } });
+
+      const mixed = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1', 'p1'), reqLine(o, '2', 'p2')] },
+        o.ctx,
+      );
+      await api.submitRequisition({ id: mixed.id }, o.ctx);
+      expect(subjectOf(mixed.id)?.dimensions).toEqual({});
+
+      const order = await api.createOrder(
+        {
+          partyId: o.supplier,
+          documentDate: DATE,
+          lines: [
+            {
+              itemId: o.cement,
+              quantity: '1',
+              unitPrice: 10n,
+              locationId: o.main,
+              dimensions: { project: 'p2' },
+            },
+          ],
+        },
+        o.ctx,
+      );
+      await api.submitOrder({ id: order.id }, o.ctx);
+      expect(subjectOf(order.id)).toMatchObject({
+        dimensions: { project: 'p2' },
+        partyId: o.supplier,
+      });
+    });
+
+    it('gives a comparison one party for one supplier and none for two', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      // One RFQ line per supplier; each supplier wins the line with its own index.
+      const award = async (suppliers: string[]) => {
+        const rfq = await api.createRfq(
+          {
+            documentDate: DATE,
+            supplierIds: suppliers,
+            lines: suppliers.map(() => ({
+              itemId: o.cement,
+              quantity: '4',
+              locationId: o.main,
+              dimensions: { project: 'p1' },
+            })),
+          },
+          o.ctx,
+        );
+        await api.sendRfq({ id: rfq.id }, o.ctx);
+        const lines: { rfqLineId: string; quotationLineId: string; quantity: string }[] = [];
+        for (const [index, partyId] of suppliers.entries()) {
+          const quote = await api.recordQuotation(
+            {
+              rfqId: rfq.id,
+              partyId,
+              validUntil: '2099-12-31',
+              lines: rfq.lines.map((l) => ({ rfqLineId: l.id, quantity: '4', unitPrice: 100n })),
+            },
+            o.ctx,
+          );
+          await api.submitQuotation({ id: quote.id }, o.ctx);
+          lines.push({
+            rfqLineId: rfq.lines[index]?.id ?? '',
+            quotationLineId: quote.lines[index]?.id ?? '',
+            quantity: '4',
+          });
+        }
+        const comparison = await api.createComparison({ rfqId: rfq.id, lines }, o.ctx);
+        await api.submitComparison({ id: comparison.id }, o.ctx);
+        return comparison.id;
+      };
+      const single = await award([o.supplier]);
+      expect(subjectOf(single)).toMatchObject({
+        dimensions: { project: 'p1' },
+        partyId: o.supplier,
+      });
+      const double = await award([o.supplier, o.rival]);
+      expect(subjectOf(double)?.partyId).toBeUndefined();
+      expect(subjectOf(double)?.dimensions).toEqual({ project: 'p1' });
+    });
+  });
+
+  describe('lists', () => {
+    it('pages newest first over equal times and caller ids, with no gap and no repeat', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      // Caller ids that do not sort by time, created in one transaction-time burst.
+      const ids = Array.from({ length: 7 }, () => uuidv7());
+      for (const id of [...ids].reverse()) {
+        await api.createRequisition({ id, documentDate: DATE, lines: [reqLine(o, '1')] }, o.ctx);
+      }
+      await t.db.execute(
+        sql`UPDATE cb_procurement.purchase_requisition SET created_at = now() WHERE organization_id = ${o.ctx.organizationId ?? ''}`,
+      );
+      const seen: string[] = [];
+      let before: string | undefined;
+      for (let pageNo = 0; pageNo < 10; pageNo += 1) {
+        const page = await api.listRequisitions({ limit: 3, ...(before ? { before } : {}) }, o.ctx);
+        seen.push(...page.items.map((r) => r.id));
+        if (!page.next) break;
+        before = page.next;
+      }
+      expect(seen).toHaveLength(7);
+      expect(new Set(seen).size).toBe(7);
+      expect([...seen].sort()).toEqual([...ids].sort());
+      // Within the equal times the order is by id, newest first.
+      expect(seen).toEqual([...seen].sort().reverse());
+    });
+
+    it('refuses a cursor that is not a document of the organization', async () => {
+      const o = await newOrg();
+      const other = await newOrg();
+      const api = t.core.api.procurement;
+      const mine = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1')] },
+        o.ctx,
+      );
+      await expect(api.listRequisitions({ before: uuidv7() }, o.ctx)).rejects.toMatchObject({
+        code: 'PROCUREMENT_INVALID',
+      });
+      await expect(api.listRequisitions({ before: mine.id }, other.ctx)).rejects.toMatchObject({
+        code: 'PROCUREMENT_INVALID',
+      });
+      expect(await api.listRequisitions({}, other.ctx)).toEqual({ items: [], next: null });
+    });
+
+    it('filters requisitions, RFQs and orders by status, party and dimensions', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      const p1 = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1', 'p1')] },
+        o.ctx,
+      );
+      const p2 = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1', 'p2')] },
+        o.ctx,
+      );
+      const both = await api.createRequisition(
+        { documentDate: DATE, lines: [reqLine(o, '1', 'p1'), reqLine(o, '1', 'p2')] },
+        o.ctx,
+      );
+      await api.submitRequisition({ id: p2.id }, o.ctx);
+      const ids = async (input: Parameters<typeof api.listRequisitions>[0]) =>
+        (await api.listRequisitions(input, o.ctx)).items.map((r) => r.id).sort();
+      expect(await ids({ dimensions: { project: 'p1' } })).toEqual([p1.id, both.id].sort());
+      expect(await ids({ dimensions: { project: 'p2' } })).toEqual([p2.id, both.id].sort());
+      expect(await ids({ dimensions: { project: 'p3' } })).toEqual([]);
+      expect(await ids({ status: 'approved' })).toEqual([p2.id]);
+      expect(await ids({ status: 'draft', dimensions: { project: 'p2' } })).toEqual([both.id]);
+
+      const rfq = await api.createRfq(
+        { documentDate: DATE, requisitionId: p2.id, supplierIds: [o.supplier] },
+        o.ctx,
+      );
+      await api.createRfq(
+        {
+          documentDate: DATE,
+          supplierIds: [o.rival],
+          lines: [{ itemId: o.cement, quantity: '1', dimensions: { project: 'p1' } }],
+        },
+        o.ctx,
+      );
+      const rfqIds = async (input: Parameters<typeof api.listRfqs>[0]) =>
+        (await api.listRfqs(input, o.ctx)).items.map((r) => r.id);
+      expect(await rfqIds({ requisitionId: p2.id })).toEqual([rfq.id]);
+      expect(await rfqIds({ partyId: o.supplier })).toEqual([rfq.id]);
+      expect(await rfqIds({ dimensions: { project: 'p2' } })).toEqual([rfq.id]);
+      expect(await rfqIds({ status: 'sent' })).toEqual([]);
+      expect(await rfqIds({})).toHaveLength(2);
+
+      await openOrder(o, [{ itemId: o.cement, quantity: '1', unitPrice: 10n }]);
+      await openOrder(o, [{ itemId: o.cement, quantity: '1', unitPrice: 10n }], o.rival);
+      const orders = await api.listOrders({ partyId: o.rival, status: 'open' }, o.ctx);
+      expect(orders.items).toHaveLength(1);
+      expect((await api.listOrders({ dimensions: { project: 'p1' } }, o.ctx)).items).toHaveLength(
+        2,
+      );
+      expect((await api.listOrders({ dimensions: { project: 'p2' } }, o.ctx)).items).toEqual([]);
+    });
+
+    it('lists quotations, comparisons, receipts and returns by their filters', async () => {
+      const o = await newOrg();
+      const api = t.core.api.procurement;
+      const rfq = await api.createRfq(
+        {
+          documentDate: DATE,
+          supplierIds: [o.supplier, o.rival],
+          lines: [
+            { itemId: o.cement, quantity: '2', locationId: o.main, dimensions: { project: 'p2' } },
+          ],
+        },
+        o.ctx,
+      );
+      await api.sendRfq({ id: rfq.id }, o.ctx);
+      const rfqLine = first(rfq.lines).id;
+      const live = await api.recordQuotation(
+        {
+          rfqId: rfq.id,
+          partyId: o.supplier,
+          validUntil: '2099-01-01',
+          lines: [{ rfqLineId: rfqLine, quantity: '2', unitPrice: 5n }],
+        },
+        o.ctx,
+      );
+      const stale = await api.recordQuotation(
+        {
+          rfqId: rfq.id,
+          partyId: o.rival,
+          validUntil: '2026-03-02',
+          lines: [{ rfqLineId: rfqLine, quantity: '2', unitPrice: 6n }],
+        },
+        o.ctx,
+      );
+      gate.today = '2026-03-01';
+      try {
+        await api.submitQuotation({ id: live.id }, o.ctx);
+        await api.submitQuotation({ id: stale.id }, o.ctx);
+      } finally {
+        gate.today = undefined;
+      }
+      const quoteIds = async (input: Parameters<typeof api.listQuotations>[0]) =>
+        (await api.listQuotations(input, o.ctx)).items.map((q) => q.id);
+      expect(await quoteIds({ status: 'submitted' })).toEqual([live.id]);
+      expect(await quoteIds({ status: 'expired' })).toEqual([stale.id]);
+      expect(await quoteIds({ partyId: o.rival })).toEqual([stale.id]);
+      expect(await quoteIds({ rfqId: rfq.id })).toHaveLength(2);
+      expect(await quoteIds({ dimensions: { project: 'p2' } })).toHaveLength(2);
+      expect(await quoteIds({ dimensions: { project: 'p1' } })).toEqual([]);
+      expect((await api.getQuotation({ id: stale.id }, o.ctx)).status).toBe('expired');
+
+      const comparison = await api.createComparison(
+        {
+          rfqId: rfq.id,
+          lines: [{ rfqLineId: rfqLine, quotationLineId: first(live.lines).id, quantity: '2' }],
+        },
+        o.ctx,
+      );
+      const compared = await api.listComparisons({ rfqId: rfq.id, status: 'draft' }, o.ctx);
+      expect(compared.items.map((c) => c.id)).toEqual([comparison.id]);
+      expect(
+        (await api.listComparisons({ dimensions: { project: 'p2' } }, o.ctx)).items,
+      ).toHaveLength(1);
+      expect((await api.listComparisons({ dimensions: { project: 'p1' } }, o.ctx)).items).toEqual(
+        [],
+      );
+
+      const order = await openOrder(o, [{ itemId: o.cement, quantity: '3', unitPrice: 10n }]);
+      const posted = await receive(o, order.id, [
+        { orderLineId: first(order.lines).id, quantity: '3' },
+      ]);
+      const draft = await api.createReceipt(
+        {
+          orderId: order.id,
+          locationId: o.main,
+          postingDate: '2026-04-01',
+          lines: [{ orderLineId: first(order.lines).id, quantityAccepted: '0.5' }],
+        },
+        o.ctx,
+      );
+      const receiptIds = async (input: Parameters<typeof api.listReceipts>[0]) =>
+        (await api.listReceipts(input, o.ctx)).items.map((r) => r.id);
+      expect(await receiptIds({ orderId: order.id })).toHaveLength(2);
+      expect(await receiptIds({ status: 'draft' })).toEqual([draft.id]);
+      expect(await receiptIds({ status: 'posted' })).toEqual([posted.id]);
+      expect(await receiptIds({ from: '2026-03-31' })).toEqual([draft.id]);
+      expect(await receiptIds({ to: '2026-03-31' })).toEqual([posted.id]);
+      expect(await receiptIds({ locationId: o.main, dimensions: { project: 'p1' } })).toHaveLength(
+        2,
+      );
+      expect(await receiptIds({ dimensions: { project: 'p2' } })).toEqual([]);
+
+      const returned = await api.createSupplierReturn(
+        {
+          receiptId: posted.id,
+          postingDate: '2026-03-20',
+          lines: [{ receiptLineId: first(posted.lines).id, quantity: '1' }],
+        },
+        o.ctx,
+      );
+      const returns = await api.listSupplierReturns({ receiptId: posted.id }, o.ctx);
+      expect(returns.items.map((r) => r.id)).toEqual([returned.id]);
+      expect(
+        (await api.listSupplierReturns({ dimensions: { project: 'p1' } }, o.ctx)).items,
+      ).toHaveLength(1);
+      expect(
+        (await api.listSupplierReturns({ dimensions: { project: 'p2' } }, o.ctx)).items,
+      ).toEqual([]);
+    });
+
+    it('has a GIN index on every line table that carries dimensions', async () => {
+      const rows = await t.db.execute(
+        sql`SELECT tablename FROM pg_indexes WHERE schemaname = 'cb_procurement' AND indexdef ILIKE '%USING gin%'`,
+      );
+      expect((rows.rows as { tablename: string }[]).map((r) => r.tablename).sort()).toEqual([
+        'goods_receipt_line',
+        'purchase_order_line',
+        'purchase_requisition_line',
+        'request_for_quotation_line',
+      ]);
+    });
+  });
+});
+
+describe('procurement draft edits', () => {
+  it('edits a draft requisition, replaces its lines, and refuses a stale version', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const req = await api.createRequisition(
+      { documentDate: DATE, lines: [reqLine(o, '5'), reqLine(o, '7')] },
+      o.ctx,
+    );
+    const edited = await api.updateRequisition(
+      {
+        id: req.id,
+        rowVersion: req.rowVersion,
+        documentDate: '2026-03-02',
+        lines: [reqLine(o, '9')],
+      },
+      o.ctx,
+    );
+    expect(edited).toMatchObject({ rowVersion: 2, documentDate: '2026-03-02' });
+    expect(edited.lines.map((l) => l.quantity)).toEqual(['9']);
+    await expect(
+      api.updateRequisition(
+        { id: req.id, rowVersion: 1, documentDate: DATE, lines: [reqLine(o, '1')] },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_VERSION_CONFLICT' });
+    // The create, replayed with its first content, is a different document now.
+    const id = uuidv7();
+    const input = { id, documentDate: DATE, lines: [reqLine(o, '3')] };
+    await api.createRequisition(input, o.ctx);
+    await api.updateRequisition(
+      { id, rowVersion: 1, documentDate: DATE, lines: [reqLine(o, '4')] },
+      o.ctx,
+    );
+    await expect(api.createRequisition(input, o.ctx)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('refuses an edit once the document left draft, and lets a rejected one be edited', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const req = await api.createRequisition(
+      { documentDate: DATE, lines: [reqLine(o, '5')] },
+      o.ctx,
+    );
+    const approved = await api.submitRequisition({ id: req.id }, o.ctx);
+    await expect(
+      api.updateRequisition(
+        {
+          id: req.id,
+          rowVersion: approved.rowVersion,
+          documentDate: DATE,
+          lines: [reqLine(o, '1')],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID_TRANSITION' });
+
+    const order = await api.createOrder(
+      {
+        partyId: o.supplier,
+        documentDate: DATE,
+        lines: [{ itemId: o.cement, quantity: '1', unitPrice: 10n, locationId: o.main }],
+      },
+      o.ctx,
+    );
+    const open = await api.submitOrder({ id: order.id }, o.ctx);
+    await expect(
+      api.updateOrder(
+        {
+          id: open.id,
+          rowVersion: open.rowVersion,
+          partyId: o.supplier,
+          documentDate: DATE,
+          lines: [{ itemId: o.cement, quantity: '2', unitPrice: 10n, locationId: o.main }],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID_TRANSITION' });
+  });
+
+  it('edits a draft order and keeps the old lines when a line check vetoes the edit', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const order = await api.createOrder(
+      {
+        partyId: o.supplier,
+        documentDate: DATE,
+        lines: [
+          {
+            itemId: o.cement,
+            quantity: '2',
+            unitPrice: 10n,
+            locationId: o.main,
+            dimensions: { project: 'p1' },
+          },
+        ],
+      },
+      o.ctx,
+    );
+    const edited = await api.updateOrder(
+      {
+        id: order.id,
+        rowVersion: order.rowVersion,
+        partyId: o.rival,
+        documentDate: DATE,
+        lines: [
+          {
+            itemId: o.cement,
+            quantity: '3',
+            unitPrice: 12n,
+            locationId: o.main,
+            dimensions: { project: 'p1' },
+          },
+        ],
+      },
+      o.ctx,
+    );
+    expect(edited).toMatchObject({ partyId: o.rival, rowVersion: 2 });
+    expect(first(edited.lines)).toMatchObject({ quantity: '3', unitPrice: 12n });
+    await expect(
+      api.updateOrder(
+        {
+          id: order.id,
+          rowVersion: 2,
+          partyId: o.rival,
+          documentDate: DATE,
+          lines: [
+            {
+              itemId: o.cement,
+              quantity: '9',
+              unitPrice: 12n,
+              locationId: o.main,
+              taxCategory: 'forbidden',
+              dimensions: { project: 'p2' },
+            },
+          ],
+        },
+        o.ctx,
+      ),
+    ).rejects.toThrow();
+    const kept = await api.getOrder({ id: order.id }, o.ctx);
+    expect(kept.rowVersion).toBe(2);
+    expect(first(kept.lines)).toMatchObject({ quantity: '3' });
+  });
+
+  it('edits a draft RFQ with its suppliers, and a quotation only while the RFQ is sent', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const rfq = await api.createRfq(
+      {
+        documentDate: DATE,
+        supplierIds: [o.supplier],
+        lines: [{ itemId: o.cement, quantity: '2', locationId: o.main }],
+      },
+      o.ctx,
+    );
+    const edited = await api.updateRfq(
+      {
+        id: rfq.id,
+        rowVersion: rfq.rowVersion,
+        documentDate: DATE,
+        supplierIds: [o.supplier, o.rival],
+        lines: [{ itemId: o.cement, quantity: '5', locationId: o.main }],
+      },
+      o.ctx,
+    );
+    expect(edited.rowVersion).toBe(2);
+    expect([...edited.supplierIds].sort()).toEqual([o.supplier, o.rival].sort());
+    expect(first(edited.lines).quantity).toBe('5');
+
+    await api.sendRfq({ id: rfq.id }, o.ctx);
+    const sent = await api.getRfq({ id: rfq.id }, o.ctx);
+    await expect(
+      api.updateRfq(
+        {
+          id: rfq.id,
+          rowVersion: sent.rowVersion,
+          documentDate: DATE,
+          supplierIds: [o.supplier],
+          lines: [{ itemId: o.cement, quantity: '1' }],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID_TRANSITION' });
+
+    const quote = await api.recordQuotation(
+      {
+        rfqId: rfq.id,
+        partyId: o.supplier,
+        validUntil: '2099-12-31',
+        lines: [{ rfqLineId: first(sent.lines).id, quantity: '5', unitPrice: 100n }],
+      },
+      o.ctx,
+    );
+    const revised = await api.updateQuotation(
+      {
+        id: quote.id,
+        rowVersion: quote.rowVersion,
+        validUntil: '2099-06-30',
+        lines: [{ rfqLineId: first(sent.lines).id, quantity: '5', unitPrice: 90n }],
+      },
+      o.ctx,
+    );
+    expect(revised).toMatchObject({ rowVersion: 2, validUntil: '2099-06-30', partyId: o.supplier });
+    expect(first(revised.lines).unitPrice).toBe(90n);
+    await api.submitQuotation({ id: quote.id }, o.ctx);
+    await expect(
+      api.updateQuotation(
+        {
+          id: quote.id,
+          rowVersion: 3,
+          validUntil: '2099-06-30',
+          lines: [{ rfqLineId: first(sent.lines).id, quantity: '5', unitPrice: 80n }],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID_TRANSITION' });
+  });
+
+  it('edits a draft receipt while its order is open, and not a posted one', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const order = await openOrder(o, [{ itemId: o.cement, quantity: '10', unitPrice: 10n }]);
+    const line = first(order.lines).id;
+    const draft = await api.createReceipt(
+      {
+        orderId: order.id,
+        locationId: o.main,
+        postingDate: '2026-03-05',
+        lines: [{ orderLineId: line, quantityAccepted: '4' }],
+      },
+      o.ctx,
+    );
+    const edited = await api.updateReceipt(
+      {
+        id: draft.id,
+        rowVersion: draft.rowVersion,
+        locationId: o.main,
+        postingDate: '2026-03-06',
+        lines: [{ orderLineId: line, quantityAccepted: '6', quantityRejected: '1' }],
+      },
+      o.ctx,
+    );
+    expect(edited).toMatchObject({ rowVersion: 2, postingDate: '2026-03-06', orderId: order.id });
+    expect(first(edited.lines)).toMatchObject({ quantityAccepted: '6', quantityRejected: '1' });
+    const posted = await api.postReceipt({ id: draft.id }, o.ctx);
+    await expect(
+      api.updateReceipt(
+        {
+          id: draft.id,
+          rowVersion: posted.rowVersion,
+          postingDate: '2026-03-06',
+          lines: [{ orderLineId: line, quantityAccepted: '1' }],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID_TRANSITION' });
+  });
+});
+
+describe('procurement RFQ states', () => {
+  /** A sent RFQ with one line and one submitted quotation. */
+  async function sentRfq(o: Org) {
+    const api = t.core.api.procurement;
+    const rfq = await api.createRfq(
+      {
+        documentDate: DATE,
+        supplierIds: [o.supplier],
+        lines: [{ itemId: o.cement, quantity: '4', locationId: o.main }],
+      },
+      o.ctx,
+    );
+    await api.sendRfq({ id: rfq.id }, o.ctx);
+    const quote = await api.recordQuotation(
+      {
+        rfqId: rfq.id,
+        partyId: o.supplier,
+        validUntil: '2099-12-31',
+        lines: [{ rfqLineId: first(rfq.lines).id, quantity: '4', unitPrice: 100n }],
+      },
+      o.ctx,
+    );
+    return { rfq, quote };
+  }
+
+  it('cancels a draft or sent RFQ with a reason, once, and refuses a cancelled one a comparison', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const draft = await api.createRfq(
+      { documentDate: DATE, lines: [{ itemId: o.cement, quantity: '1' }] },
+      o.ctx,
+    );
+    const cancelled = await api.cancelRfq({ id: draft.id, reason: 'not needed' }, o.ctx);
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.rowVersion).toBe(2);
+    expect(await api.cancelRfq({ id: draft.id, reason: 'again' }, o.ctx)).toMatchObject({
+      status: 'cancelled',
+      rowVersion: 2,
+    });
+    const { rfq, quote } = await sentRfq(o);
+    await api.submitQuotation({ id: quote.id }, o.ctx);
+    await api.cancelRfq({ id: rfq.id, reason: 'withdrawn' }, o.ctx);
+    await expect(
+      api.createComparison(
+        {
+          rfqId: rfq.id,
+          lines: [
+            {
+              rfqLineId: first(rfq.lines).id,
+              quotationLineId: first(quote.lines).id,
+              quantity: '4',
+            },
+          ],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID' });
+    const reason = await t.db.execute(
+      sql`SELECT cancel_reason FROM cb_procurement.request_for_quotation WHERE id = ${rfq.id}`,
+    );
+    expect(reason.rows[0]).toMatchObject({ cancel_reason: 'withdrawn' });
+  });
+
+  it('closes the RFQ on award, and refuses a second comparison and a late cancel', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const { rfq, quote } = await sentRfq(o);
+    await api.submitQuotation({ id: quote.id }, o.ctx);
+    const choose = {
+      rfqId: rfq.id,
+      lines: [
+        { rfqLineId: first(rfq.lines).id, quotationLineId: first(quote.lines).id, quantity: '4' },
+      ],
+    };
+    const first1 = await api.createComparison(choose, o.ctx);
+    const second = await api.createComparison(choose, o.ctx);
+    await api.submitComparison({ id: first1.id }, o.ctx);
+    expect((await api.getRfq({ id: rfq.id }, o.ctx)).status).toBe('closed');
+    await expect(api.submitComparison({ id: second.id }, o.ctx)).rejects.toMatchObject({
+      code: 'PROCUREMENT_INVALID',
+    });
+    await expect(api.createComparison(choose, o.ctx)).rejects.toMatchObject({
+      code: 'PROCUREMENT_INVALID',
+    });
+    await expect(api.cancelRfq({ id: rfq.id, reason: 'late' }, o.ctx)).rejects.toMatchObject({
+      code: 'PROCUREMENT_INVALID_TRANSITION',
+    });
+  });
+
+  it('refuses to cancel while a comparison waits for approval, and lets a rejected one go', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const { rfq, quote } = await sentRfq(o);
+    await api.submitQuotation({ id: quote.id }, o.ctx);
+    const comparison = await api.createComparison(
+      {
+        rfqId: rfq.id,
+        lines: [
+          {
+            rfqLineId: first(rfq.lines).id,
+            quotationLineId: first(quote.lines).id,
+            quantity: '4',
+            justification: 'only offer',
+          },
+        ],
+      },
+      o.ctx,
+    );
+    gate.holdOrders = false;
+    // Hold the comparison through the test check for comparisons.
+    gate.holdComparisons = true;
+    try {
+      const held = await api.submitComparison({ id: comparison.id }, o.ctx);
+      expect(held.status).toBe('submitted');
+      await expect(api.cancelRfq({ id: rfq.id, reason: 'x' }, o.ctx)).rejects.toMatchObject({
+        code: 'PROCUREMENT_INVALID_TRANSITION',
+      });
+      await api.resumeComparison({ id: comparison.id, decision: 'rejected', reason: 'no' }, o.ctx);
+      expect((await api.getComparison({ id: comparison.id }, o.ctx)).status).toBe('cancelled');
+      expect((await api.cancelRfq({ id: rfq.id, reason: 'x' }, o.ctx)).status).toBe('cancelled');
+    } finally {
+      gate.holdComparisons = false;
+    }
+  });
+
+  it('refuses a comparison that chooses a quotation still in draft', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const { rfq, quote } = await sentRfq(o);
+    await expect(
+      api.createComparison(
+        {
+          rfqId: rfq.id,
+          lines: [
+            {
+              rfqLineId: first(rfq.lines).id,
+              quotationLineId: first(quote.lines).id,
+              quantity: '4',
+            },
+          ],
+        },
+        o.ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'PROCUREMENT_INVALID' });
+  });
+
+  it('shows an expired offer as expired when the clock passes its date', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const { rfq, quote } = await sentRfq(o);
+    await api.submitQuotation({ id: quote.id }, o.ctx);
+    gate.today = '2100-01-01';
+    try {
+      const offers = first(await api.compareQuotations({ rfqId: rfq.id }, o.ctx)).offers;
+      expect(first(offers)).toMatchObject({ status: 'expired', expired: true });
+      expect((await api.getQuotation({ id: quote.id }, o.ctx)).status).toBe('expired');
+    } finally {
+      gate.today = undefined;
+    }
+    expect((await api.getQuotation({ id: quote.id }, o.ctx)).status).toBe('submitted');
+  });
+});
+
+describe('requisition status', () => {
+  it('counts what sits on RFQs and what is ordered, per line', async () => {
+    const o = await newOrg();
+    const api = t.core.api.procurement;
+    const req = await api.createRequisition(
+      { documentDate: DATE, lines: [reqLine(o, '10'), reqLine(o, '4')] },
+      o.ctx,
+    );
+    await api.submitRequisition({ id: req.id }, o.ctx);
+    const status = async () => await api.requisitionStatus({ requisitionId: req.id }, o.ctx);
+    expect((await status()).lines.map((l) => [l.requested, l.onRfqs, l.ordered])).toEqual([
+      ['10', '0', '0'],
+      ['4', '0', '0'],
+    ]);
+
+    const rfq = await api.createRfq(
+      { documentDate: DATE, requisitionId: req.id, supplierIds: [o.supplier] },
+      o.ctx,
+    );
+    expect((await status()).lines.map((l) => l.onRfqs)).toEqual(['10', '4']);
+    await api.cancelRfq({ id: rfq.id, reason: 'redo' }, o.ctx);
+    expect((await status()).lines.map((l) => l.onRfqs)).toEqual(['0', '0']);
+
+    const draft = await api.createOrder(
+      {
+        partyId: o.supplier,
+        documentDate: DATE,
+        lines: [
+          {
+            requisitionLineId: first(req.lines).id,
+            itemId: o.cement,
+            quantity: '6',
+            unitPrice: 10n,
+            locationId: o.main,
+          },
+        ],
+      },
+      o.ctx,
+    );
+    expect((await status()).lines.map((l) => l.ordered)).toEqual(['0', '0']);
+    await api.submitOrder({ id: draft.id }, o.ctx);
+    const after = await status();
+    expect(after.status).toBe('approved');
+    expect(after.lines.map((l) => l.ordered)).toEqual(['6', '0']);
+  });
+
+  it("keeps one tenant's requisition out of another tenant's status", async () => {
+    const o = await newOrg();
+    const other = await newOrg();
+    const req = await t.core.api.procurement.createRequisition(
+      { documentDate: DATE, lines: [reqLine(o, '1')] },
+      o.ctx,
+    );
+    await expect(
+      t.core.api.procurement.requisitionStatus({ requisitionId: req.id }, other.ctx),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

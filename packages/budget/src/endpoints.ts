@@ -11,6 +11,7 @@ export const budgetEndpoints = [
   { method: 'POST', path: '/budget/budgets/submit', service: 'submitBudget' },
   { method: 'POST', path: '/budget/budgets/resume', service: 'resumeBudget' },
   { method: 'POST', path: '/budget/budgets/revise', service: 'reviseBudget' },
+  { method: 'POST', path: '/budget/budgets/policy', service: 'setBudgetPolicy' },
   { method: 'POST', path: '/budget/budgets/close', service: 'closeBudget' },
   { method: 'POST', path: '/budget/budgets/get', service: 'getBudget' },
   { method: 'POST', path: '/budget/budgets/list', service: 'listBudgets' },

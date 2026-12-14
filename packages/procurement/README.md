@@ -85,6 +85,32 @@ hand, to `procurement.priceVariance` for what was issued), consumes the budget c
 the order price plus the difference as actual, and records the supplier's price in item's
 price history.
 
+## Working with documents from a host app
+
+- **Row version.** Requisitions, RFQs, quotations, orders and receipts carry `rowVersion`. It
+  starts at 1 and rises by one on every change. An update passes the version it read and gets
+  `PROCUREMENT_VERSION_CONFLICT` (409) when the document moved on.
+- **Draft edits.** `updateRequisition`, `updateRfq`, `updateQuotation`, `updateOrder` and
+  `updateReceipt` replace a draft's fields and lines. They take the same permission and the
+  same checks as the create. Any other status is refused with `PROCUREMENT_INVALID_TRANSITION`.
+  A quotation keeps its RFQ and supplier, and a receipt keeps its order.
+- **Lists.** Every document type has a list service (`listRequisitions`, `listRfqs`,
+  `listQuotations`, `listComparisons`, `listOrders`, `listReceipts`, `listSupplierReturns`). They
+  filter by status and by `dimensions` (a document matches when any line holds every entry) and
+  return `{ items, next }`, newest first. Pass `next` back as `before` for the next page.
+- **RFQ states.** `cancelRfq` takes a reason and works on a draft or sent RFQ with no comparison
+  waiting for approval or already approved. Awarding a comparison closes the RFQ. A closed or
+  cancelled RFQ takes no new comparison. An expired quotation keeps the status `submitted` in
+  storage and reads as `expired` once its valid-until date has passed.
+- **Fulfilment.** `requisitionStatus` gives, per requisition line, the quantity requested, the
+  quantity on RFQs that are not cancelled, and the quantity on submitted, open or closed
+  orders.
+- **Approval rules.** A requisition, comparison or order sends its approval subject with the
+  dimensions that all of its lines share. When lines differ on a dimension, that dimension is
+  left out, so a rule on one project does not catch a document that spans two. A host app that
+  needs one project per document must enforce it before it submits. Orders send the supplier as
+  the subject's party, and so does a comparison that awards one supplier.
+
 ## Settings
 
 | Setting                | Meaning                                                                 |

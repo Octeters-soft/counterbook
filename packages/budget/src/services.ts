@@ -4,6 +4,7 @@ import {
   canonicalJson,
   Conflict,
   defineService,
+  Forbidden,
   integerInput,
   type ServiceContext,
   uuidv7,
@@ -61,6 +62,7 @@ import {
   budgetCommitment,
   type PendingLine,
   type Policy,
+  type PolicyAction,
 } from './schema.js';
 
 const LineFields = z.object({
@@ -755,6 +757,48 @@ export const reviseBudget = defineService({
   },
 });
 
+/** Weaker means a stage moves down this order: a stop is the strongest control. */
+const STRENGTH: Record<PolicyAction, number> = { ignore: 0, warn: 1, stop: 2 };
+
+const STAGE_KEYS = ['requisition', 'order', 'actual'] as const;
+
+export const setBudgetPolicy = defineService({
+  permission: 'budget.write',
+  kind: 'mutation',
+  input: z.object({
+    id: Id,
+    rowVersion: z.number().int().positive(),
+    policy: PolicyInput,
+  }),
+  output: BudgetOut,
+  async handler(input, ctx) {
+    const row = await load(ctx, input.id);
+    // A budget with a revision on hold is `submitted`, so it is refused here too.
+    if (row.status !== 'approved') {
+      throw new BudgetInvalidTransition({ budgetId: row.id, from: row.status, to: 'approved' });
+    }
+    requireVersion(row, input.rowVersion);
+    // Raising a control needs only `budget.write`. Lowering one has no approval step of its
+    // own, so it needs the permission that approves budgets.
+    const weakens = STAGE_KEYS.some(
+      (stage) => STRENGTH[input.policy[stage]] < STRENGTH[row.policy[stage]],
+    );
+    if (weakens && !ctx.internal && !(await ctx.can('budget.approve'))) {
+      throw new Forbidden({ permission: 'budget.approve', service: ctx.service });
+    }
+    await ctx.tx
+      .update(budget)
+      .set({ policy: input.policy, rowVersion: row.rowVersion + 1, updatedAt: new Date() })
+      .where(eq(budget.id, row.id));
+    await ctx.audit({
+      action: 'budget.policy',
+      entity: { type: 'budget', id: row.id },
+      data: { from: row.policy, to: input.policy },
+    });
+    return document(ctx, await load(ctx, row.id));
+  },
+});
+
 export const closeBudget = defineService({
   permission: 'budget.approve',
   kind: 'mutation',
@@ -1238,6 +1282,7 @@ export const services = {
   submitBudget,
   resumeBudget,
   reviseBudget,
+  setBudgetPolicy,
   closeBudget,
   check,
   commit,

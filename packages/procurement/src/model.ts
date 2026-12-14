@@ -16,6 +16,13 @@ export const ProcurementInvalidTransition = defineError<{
   status: 409,
   message: 'Document {documentId} cannot move from {from} to {to}.',
 });
+export const ProcurementVersionConflict = defineError<{ documentId: string }>(
+  'PROCUREMENT_VERSION_CONFLICT',
+  {
+    status: 409,
+    message: 'Document {documentId} changed since it was read; read it again and retry.',
+  },
+);
 export const ProcurementOverReceipt = defineError<{ orderLineId: string; quantity: string }>(
   'PROCUREMENT_OVER_RECEIPT',
   {

@@ -11,12 +11,15 @@ import { itemRef } from '@counterbook/item';
 import { clockPoint } from '@counterbook/ledger';
 import { partyRef } from '@counterbook/party';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   CONSUMPTION_MAPPING,
   ProcurementInvalid,
   ProcurementInvalidTransition,
   ProcurementSupplierBlocked,
   ProcurementSupplierRequired,
+  ProcurementVersionConflict,
   lineChecksPoint,
   submissionChecksPoint,
 } from './model.js';
@@ -175,6 +178,16 @@ export function sameHash(existing: { contentHash: string } | undefined, hash: st
   return true;
 }
 
+/** `row_version + 1` for the `set` of a state change on a draft-editable header. */
+export function bump(table: { rowVersion: PgColumn }): SQL {
+  return sql`${table.rowVersion} + 1`;
+}
+
+/** Refuses an edit made against a header that changed after the caller read it. */
+export function requireVersion(row: { id: string; rowVersion: number }, expected: number): void {
+  if (row.rowVersion !== expected) throw new ProcurementVersionConflict({ documentId: row.id });
+}
+
 export function transition(
   documentId: string,
   from: string,
@@ -246,6 +259,23 @@ export async function runChecks(
   return held ?? { decision: 'proceed' };
 }
 
+/**
+ * The dimension entries that every line has with the same value. A key that one line lacks, or
+ * that two lines give different values, is left out, so a rule scoped to one value never
+ * applies to a document that spans several.
+ */
+export function sharedDimensions(
+  lines: readonly { readonly dimensions: Readonly<Record<string, string>> }[],
+): Record<string, string> {
+  const [head, ...rest] = lines;
+  if (!head) return {};
+  const shared: Record<string, string> = {};
+  for (const [key, value] of Object.entries(head.dimensions)) {
+    if (rest.every((line) => line.dimensions[key] === value)) shared[key] = value;
+  }
+  return shared;
+}
+
 export function subjectOf(
   documentType: string,
   id: string,
@@ -254,6 +284,7 @@ export function subjectOf(
   currency: string,
   date: string,
   actor: unknown,
+  shared: { dimensions?: Readonly<Record<string, string>>; partyId?: string } = {},
 ): SubmissionSubject {
   return {
     documentType,
@@ -261,7 +292,8 @@ export function subjectOf(
     number,
     amount,
     currency,
-    dimensions: {},
+    ...(shared.partyId ? { partyId: shared.partyId } : {}),
+    dimensions: shared.dimensions ?? {},
     postingDate: date,
     createdBy: actor,
   };
@@ -440,3 +472,11 @@ export async function returnedOf(ctx: ServiceContext, receiptLineId: string): Pr
 }
 
 export type { SubmissionCheck };
+
+/** The content of an update input: what a create would hash, without the version it read. */
+export function contentOf<T extends { rowVersion: number }>(input: T): Omit<T, 'rowVersion'> {
+  return Object.fromEntries(Object.entries(input).filter(([key]) => key !== 'rowVersion')) as Omit<
+    T,
+    'rowVersion'
+  >;
+}

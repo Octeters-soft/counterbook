@@ -8,7 +8,7 @@ import type { ServiceContext } from '@counterbook/core';
 import { Decimal } from '@counterbook/core/money';
 import { inventoryRef } from '@counterbook/inventory';
 import { itemRef } from '@counterbook/item';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, exists, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONSUMPTION_MAPPING,
@@ -25,8 +25,19 @@ import {
   billMatched,
   returnPosted,
 } from './model.js';
+import {
+  PageInput,
+  dimensionsHold,
+  groupBy,
+  newestFirst,
+  olderThan,
+  pageOutput,
+  requireCursor,
+  takePage,
+} from './lists.js';
 import { postReceiptById } from './receipts.js';
 import {
+  RETURN_STATUSES,
   processedBill,
   billMatch,
   billMatchLine,
@@ -573,6 +584,93 @@ export const billServices = {
     permission: 'procurement.bill',
     kind: 'mutation',
     handler: (input, ctx) => createBillFor(ctx, input),
+  }),
+
+  listSupplierReturns: defineService({
+    input: z.object({
+      receiptId: Id.optional(),
+      status: z.enum(RETURN_STATUSES).optional(),
+      ...PageInput,
+    }),
+    output: pageOutput(
+      z.object({
+        id: z.string(),
+        number: z.string().nullable(),
+        status: z.string(),
+        receiptId: z.string(),
+        postingDate: z.string(),
+        debitNoteId: z.string().nullable(),
+        lines: z.array(
+          z.object({
+            id: z.string(),
+            receiptLineId: z.string(),
+            quantity: z.string(),
+            amount: z.bigint(),
+            dimensions: z.record(z.string(), z.string()),
+          }),
+        ),
+      }),
+    ),
+    permission: 'procurement.read',
+    kind: 'query',
+    async handler(input, ctx) {
+      const t = supplierReturn;
+      const l = supplierReturnLine;
+      const rl = goodsReceiptLine;
+      await requireCursor(ctx, t, input.before);
+      const rows = await ctx.tx
+        .select()
+        .from(t)
+        .where(
+          and(
+            eq(t.organizationId, ctx.organizationId),
+            input.receiptId ? eq(t.receiptId, input.receiptId) : undefined,
+            input.status ? eq(t.status, input.status) : undefined,
+            input.dimensions && Object.keys(input.dimensions).length
+              ? exists(
+                  ctx.tx
+                    .select({ one: sql`1` })
+                    .from(l)
+                    .innerJoin(rl, eq(rl.id, l.receiptLineId))
+                    .where(
+                      and(eq(l.returnId, t.id), dimensionsHold(rl.dimensions, input.dimensions)),
+                    ),
+                )
+              : undefined,
+            olderThan(ctx, t, input.before),
+          ),
+        )
+        .orderBy(...newestFirst(t))
+        .limit(input.limit + 1);
+      const page = takePage(rows, input.limit);
+      const ids = page.rows.map((r) => r.id);
+      const lines = ids.length
+        ? await ctx.tx
+            .select({ line: l, dimensions: rl.dimensions })
+            .from(l)
+            .innerJoin(rl, eq(rl.id, l.receiptLineId))
+            .where(inArray(l.returnId, ids))
+        : [];
+      const byReturn = groupBy(lines, (x) => x.line.returnId);
+      return {
+        items: page.rows.map((r) => ({
+          id: r.id,
+          number: r.number,
+          status: r.status,
+          receiptId: r.receiptId,
+          postingDate: r.postingDate,
+          debitNoteId: r.debitNoteId,
+          lines: (byReturn.get(r.id) ?? []).map((x) => ({
+            id: x.line.id,
+            receiptLineId: x.line.receiptLineId,
+            quantity: x.line.quantity,
+            amount: x.line.amount,
+            dimensions: x.dimensions,
+          })),
+        })),
+        next: page.next,
+      };
+    },
   }),
 
   createSupplierReturn: defineService({

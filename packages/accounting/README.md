@@ -115,6 +115,10 @@ Documents: `createJournal`, `createSalesInvoice`, `createPurchaseBill`, `createC
 `createDebitNote`, `createPayment`, `updateDraft`, `submitDocument`, `resumeSubmission`,
 `cancelDocument`, `reverseDocument`, `postAdjustment`, `getDocument`, `listDocuments`.
 
+`listDocuments` also takes `dimensions`. A document matches when any of its lines, laid over the
+document's own dimensions, holds every entry. A payment carries its dimensions on the header
+only.
+
 Open items: `allocate`, `unallocate`, `listAllocations`. Tax: `listTaxProviders`.
 
 Posting: `postFromSource` (runs a consumer's posting rule), `postJournal` (ad hoc lines).

@@ -86,6 +86,7 @@ describe('install and migrate', () => {
       'events-agency',
       'events-agency',
       'procurement',
+      'procurement',
     ]);
   });
 

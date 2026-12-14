@@ -60,6 +60,7 @@ export const purchaseRequisition = cbProcurement.table(
     documentDate: date('document_date', { mode: 'string' }).notNull(),
     neededBy: date('needed_by', { mode: 'string' }),
     holdReason: text('hold_reason'),
+    rowVersion: integer('row_version').notNull().default(1),
     contentHash: text('content_hash').notNull(),
     createdBy: jsonb('created_by').notNull(),
     customFields: customFieldsColumn(),
@@ -93,7 +94,10 @@ export const purchaseRequisitionLine = cbProcurement.table(
     taxCategory: text('tax_category'),
     customFields: customFieldsColumn(),
   },
-  (t) => [index('purchase_requisition_line_requisition_idx').on(t.purchaseRequisitionId)],
+  (t) => [
+    index('purchase_requisition_line_dimensions_idx').using('gin', t.dimensions),
+    index('purchase_requisition_line_requisition_idx').on(t.purchaseRequisitionId),
+  ],
 );
 
 export const RFQ_STATUSES = ['draft', 'sent', 'closed', 'cancelled'] as const;
@@ -107,6 +111,8 @@ export const requestForQuotation = cbProcurement.table(
     number: text('number'),
     status: text('status', { enum: RFQ_STATUSES }).notNull().default('draft'),
     documentDate: date('document_date', { mode: 'string' }).notNull(),
+    rowVersion: integer('row_version').notNull().default(1),
+    cancelReason: text('cancel_reason'),
     contentHash: text('content_hash').notNull(),
     customFields: customFieldsColumn(),
     ...timestamps,
@@ -136,7 +142,10 @@ export const requestForQuotationLine = cbProcurement.table(
     locationId: uuid('location_id'),
     dimensions: jsonb('dimensions').$type<Record<string, string>>().notNull().default({}),
   },
-  (t) => [index('request_for_quotation_line_request_idx').on(t.requestForQuotationId)],
+  (t) => [
+    index('request_for_quotation_line_dimensions_idx').using('gin', t.dimensions),
+    index('request_for_quotation_line_request_idx').on(t.requestForQuotationId),
+  ],
 );
 
 export const requestForQuotationSupplier = cbProcurement.table(
@@ -167,6 +176,7 @@ export const supplierQuotation = cbProcurement.table(
     status: text('status', { enum: QUOTATION_STATUSES }).notNull().default('draft'),
     validUntil: date('valid_until', { mode: 'string' }).notNull(),
     leadTimeDays: integer('lead_time_days'),
+    rowVersion: integer('row_version').notNull().default(1),
     contentHash: text('content_hash').notNull(),
     customFields: customFieldsColumn(),
     ...timestamps,
@@ -249,6 +259,7 @@ export const purchaseOrder = cbProcurement.table(
     documentDate: date('document_date', { mode: 'string' }).notNull(),
     holdReason: text('hold_reason'),
     quotationComparisonId: uuid('quotation_comparison_id'),
+    rowVersion: integer('row_version').notNull().default(1),
     contentHash: text('content_hash').notNull(),
     createdBy: jsonb('created_by').notNull(),
     customFields: customFieldsColumn(),
@@ -283,7 +294,10 @@ export const purchaseOrderLine = cbProcurement.table(
     taxCategory: text('tax_category'),
     customFields: customFieldsColumn(),
   },
-  (t) => [index('purchase_order_line_order_idx').on(t.orderId)],
+  (t) => [
+    index('purchase_order_line_dimensions_idx').using('gin', t.dimensions),
+    index('purchase_order_line_order_idx').on(t.orderId),
+  ],
 );
 
 export const RECEIPT_STATUSES = ['draft', 'posted', 'reversed'] as const;
@@ -302,6 +316,7 @@ export const goodsReceipt = cbProcurement.table(
     postingDate: date('posting_date', { mode: 'string' }).notNull(),
     movementId: uuid('movement_id'),
     postedEntryId: uuid('posted_entry_id'),
+    rowVersion: integer('row_version').notNull().default(1),
     contentHash: text('content_hash').notNull(),
     customFields: customFieldsColumn(),
     ...timestamps,
@@ -329,7 +344,10 @@ export const goodsReceiptLine = cbProcurement.table(
     dimensions: jsonb('dimensions').$type<Record<string, string>>().notNull().default({}),
     taxCategory: text('tax_category'),
   },
-  (t) => [index('goods_receipt_line_receipt_idx').on(t.receiptId)],
+  (t) => [
+    index('goods_receipt_line_dimensions_idx').using('gin', t.dimensions),
+    index('goods_receipt_line_receipt_idx').on(t.receiptId),
+  ],
 );
 
 export const billMatch = cbProcurement.table(

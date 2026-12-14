@@ -14,7 +14,7 @@ import type { TestCore } from '@counterbook/test-utils';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { approvalPredicatesPoint, platform } from '../src/index.js';
+import { approvalPredicatesPoint, platform, scopeTypesPoint } from '../src/index.js';
 import type { Stage } from '../src/index.js';
 import { headerIdentity } from '../src/dev.js';
 
@@ -191,6 +191,11 @@ const identity = headerIdentity();
 const plugins = [
   platform({ identity, approvals: { documents: [memoApprovables] } }),
   memo,
+  definePlugin({
+    id: 'memo-scopes',
+    version: '0.0.0',
+    contributes: [contribute(scopeTypesPoint, { type: 'branch', parents: [] })],
+  }),
 ] as const;
 let t: TestCore<typeof plugins>;
 
@@ -471,6 +476,26 @@ describe('approvals engine', () => {
       o.rule([{ steps: [{ approvers: [{ role: 'ghost' }] }] }], { priority: 21 }),
     ).rejects.toMatchObject({ code: 'APPROVAL_RULE_INVALID' });
     await expect(o.rule([{ steps: [cfoAny] }])).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('holds a document whose project dimension is a scope in the rule, and no other', async () => {
+    const o = await newOrg();
+    const p = await o.api.platform.createScope(
+      { type: 'branch', code: 'P', name: 'Project P' },
+      o.owner,
+    );
+    const q = await o.api.platform.createScope(
+      { type: 'branch', code: 'Q', name: 'Project Q' },
+      o.owner,
+    );
+    await o.rule([{ steps: [managersAll] }], { condition: { scopeIn: [p.id] } });
+    expect(
+      (await o.submit('bob', { amount: 10, dimensions: { project: q.id } })).result.status,
+    ).toBe('posted');
+    expect((await o.submit('bob', { amount: 10, dimensions: {} })).result.status).toBe('posted');
+    const held = await o.submit('bob', { amount: 10, dimensions: { project: p.id } });
+    expect(held.result.status).toBe('submitted');
+    expect(await o.tasks('mia')).toHaveLength(1);
   });
 
   it('counts concurrent all-of decisions once and activates the next stage once', async () => {
