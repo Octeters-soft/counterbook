@@ -1,6 +1,6 @@
 {
   "name": "counterbook",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Counter Book is a headless business core for TypeScript: a double-entry ledger, accounting, inventory, procurement, budgets and access control, installed into your own app.",
   "license": "MIT",
   "repository": {
