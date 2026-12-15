@@ -14,6 +14,8 @@
 
   **When you upgrade:** reject the counts that are already waiting for approval and count them again. They have no stored difference, so approving one still loses the movements made while it waited.
 
+- `core.events.drain` no longer returns with an event undelivered when an older open transaction on the server commits while it runs. It checked what was held back after its delivery pass, so an event released in between was missed.
+
 ## 0.5.0
 
 ### Minor Changes

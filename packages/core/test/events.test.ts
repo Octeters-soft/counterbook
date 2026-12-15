@@ -66,6 +66,28 @@ describe('async delivery', () => {
     expect(transported.map((e) => e.type)).toEqual(['notes.note.created']);
   });
 
+  it('delivers an event held back by an older transaction that commits during the drain', async () => {
+    // Each round has a 20% chance of the commit landing between a pass and the check that follows
+    // it, so a drain that checks after its pass misses at least once in 40 rounds, all but surely.
+    for (let round = 0; round < 40; round++) {
+      resetFixtures();
+      const older = await t.pool.connect();
+      try {
+        await older.query('BEGIN');
+        await older.query('SELECT txid_current()');
+        await t.core.api.notes.create({ title: `round ${String(round)}` }, testCallContext());
+        const drained = t.core.events.drain(HORIZON);
+        await new Promise((done) => setTimeout(done, Math.random() * 6));
+        await older.query('COMMIT');
+        await drained;
+        expect(delivered, `round ${String(round)}`).toHaveLength(1);
+      } finally {
+        older.release();
+      }
+      await t.core.events.drain(HORIZON);
+    }
+  });
+
   it('emits nothing for a rolled-back call', async () => {
     await expect(
       t.core.api.notes.create({ title: 'x', fail: true }, testCallContext()),

@@ -231,10 +231,15 @@ export class Dispatcher {
     const deadline = Date.now() + (options.waitForHorizonMs ?? 2000);
     let total = 0;
     for (;;) {
+      // Asked before the pass, not after: the snapshot horizon only moves forward, so a delivery
+      // held back now is either delivered by the pass or still held back after it. Asked after,
+      // an older transaction that commits between the two would release the delivery unseen and
+      // `drain` would return with it undelivered.
+      const heldBack = (await this.heldBackDue(ignoreBackoff)) > 0;
       const { attempted, skipped } = await this.pass({ ignoreBackoff });
       total += attempted;
       if (attempted > 0) continue;
-      const waiting = skipped > 0 || (await this.heldBackDue(ignoreBackoff)) > 0;
+      const waiting = skipped > 0 || heldBack;
       if (!waiting || Date.now() >= deadline) return total;
       await new Promise((r) => setTimeout(r, 20));
     }

@@ -1,0 +1,3 @@
+# False positive: `this.i18nKey = args.i18nKey ?? ...` matches the generic-api-key rule because the
+# name ends in "key". It is an error-message key, not a secret.
+b808d61f2713ef2e5fe8e90c55736bca398d37f4:packages/client/src/index.ts:generic-api-key:106
