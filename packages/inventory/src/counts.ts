@@ -4,7 +4,7 @@ import { defineService, uuidv7 } from '@counterbook/core';
 import type { ServiceContext } from '@counterbook/core';
 import { Decimal } from '@counterbook/core/money';
 import { ledgerRef } from '@counterbook/ledger';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { findReason } from './accounts.js';
 import { insertMovement, nextNumber, postRow, trackedItem } from './engine.js';
@@ -12,6 +12,7 @@ import { checkDimensions, stockLocation } from './locations.js';
 import {
   countPosted,
   InventoryCountNotFound,
+  InventoryCountPending,
   InventoryInvalid,
   InventoryInvalidTransition,
 } from './model.js';
@@ -20,6 +21,8 @@ import { COUNT_STATUSES, stockCountLine, stockCount } from './schema.js';
 import {
   fromUnits,
   functionalCurrency,
+  latestMovementDate,
+  lockStock,
   mulDivHalfEven,
   onHandAt,
   qtyAsset,
@@ -116,7 +119,65 @@ async function itemsAt(ctx: ServiceContext, locationId: string): Promise<string[
   return [...ids].sort();
 }
 
-async function postCount(ctx: ServiceContext, row: CountRow, lines: readonly StockCountLineRow[]) {
+/** Locks every item of a count, in the order movements lock them. */
+async function lockCountStock(
+  ctx: ServiceContext,
+  locationId: string,
+  lines: readonly StockCountLineRow[],
+) {
+  for (const itemId of lines.map((l) => l.itemId).sort()) await lockStock(ctx, locationId, itemId);
+}
+
+/** Refuses an item that another count at the location is waiting to adjust. */
+async function refusePending(
+  ctx: ServiceContext,
+  row: CountRow,
+  lines: readonly StockCountLineRow[],
+) {
+  const [pending] = await ctx.tx
+    .select({ itemId: stockCountLine.itemId, stockCountId: stockCount.id })
+    .from(stockCountLine)
+    .innerJoin(stockCount, eq(stockCount.id, stockCountLine.stockCountId))
+    .where(
+      and(
+        eq(stockCount.organizationId, ctx.organizationId),
+        eq(stockCount.locationId, row.locationId),
+        eq(stockCount.status, 'submitted'),
+        ne(stockCount.id, row.id),
+        inArray(
+          stockCountLine.itemId,
+          lines.map((l) => l.itemId),
+        ),
+      ),
+    )
+    .orderBy(asc(stockCountLine.itemId))
+    .limit(1);
+  if (pending) throw new InventoryCountPending(pending);
+}
+
+/** Scaled units, which may be negative, as a decimal quantity. */
+const signedQuantity = (units: bigint) =>
+  (units < 0n ? '-' : '') + fromUnits(units < 0n ? -units : units);
+
+async function setDifference(ctx: ServiceContext, countId: string, itemId: string, units: bigint) {
+  await ctx.tx
+    .update(stockCountLine)
+    .set({ quantityDifference: signedQuantity(units) })
+    .where(and(eq(stockCountLine.stockCountId, countId), eq(stockCountLine.itemId, itemId)));
+}
+
+/**
+ * Posts the differences stored at submission. `held` is an approval: the items may have moved
+ * since, so the adjustments are dated no earlier than their latest movement.
+ */
+async function postCount(
+  ctx: ServiceContext,
+  row: CountRow,
+  lines: readonly StockCountLineRow[],
+  held = false,
+) {
+  // Before anything is read: the gain and the loss each lock only their own items.
+  await lockCountStock(ctx, row.locationId, lines);
   const currency = await functionalCurrency(ctx);
   interface CountMovementLine {
     lineNo: number;
@@ -129,13 +190,21 @@ async function postCount(ctx: ServiceContext, row: CountRow, lines: readonly Sto
   const gains: CountMovementLine[] = [];
   const losses: CountMovementLine[] = [];
   const differences = new Map<string, bigint>();
+  let date = row.postingDate;
   for (const l of lines) {
     const info = await trackedItem(ctx, l.itemId);
     const oh = await onHandAt(ctx, row.locationId, l.itemId, currency.asset);
-    // Measured at posting, so movements during the count are not counted twice.
-    const diff = toUnits(l.countedQuantity ?? '0', l.itemId) - oh.units;
+    // A count submitted before differences were stored has none: measure it now.
+    const diff =
+      l.quantityDifference === null
+        ? toUnits(l.countedQuantity ?? '0', l.itemId) - oh.units
+        : toUnits(l.quantityDifference, l.itemId);
     differences.set(l.itemId, diff);
     if (diff === 0n) continue;
+    if (held) {
+      const latest = await latestMovementDate(ctx, row.locationId, l.itemId);
+      if (latest && latest > date) date = latest;
+    }
     const qty = fromUnits(diff < 0n ? -diff : diff);
     const base = {
       itemId: l.itemId,
@@ -163,10 +232,10 @@ async function postCount(ctx: ServiceContext, row: CountRow, lines: readonly Sto
         id: uuidv7(),
         kind: 'adjustment',
         direction,
-        number: await nextNumber(ctx, 'adjustment', row.postingDate),
+        number: await nextNumber(ctx, 'adjustment', date),
         status: 'draft',
         locationId: row.locationId,
-        postingDate: row.postingDate,
+        postingDate: date,
         reasonCode: row.reasonCode,
         dimensions: row.dimensions,
         sourceType: 'inventory.count',
@@ -180,12 +249,7 @@ async function postCount(ctx: ServiceContext, row: CountRow, lines: readonly Sto
   };
   const gainMovementId = await post('in', gains);
   const lossMovementId = await post('out', losses);
-  for (const [itemId, diff] of differences) {
-    await ctx.tx
-      .update(stockCountLine)
-      .set({ quantityDifference: (diff < 0n ? '-' : '') + fromUnits(diff < 0n ? -diff : diff) })
-      .where(and(eq(stockCountLine.stockCountId, row.id), eq(stockCountLine.itemId, itemId)));
-  }
+  for (const [itemId, diff] of differences) await setDifference(ctx, row.id, itemId, diff);
   await ctx.tx
     .update(stockCount)
     .set({
@@ -330,14 +394,23 @@ export const countServices = {
         .where(eq(stockCount.id, row.id))
         .returning();
       if (!submitted) throw new InventoryCountNotFound({ stockCountId: row.id });
+      await lockCountStock(ctx, row.locationId, lines);
+      await refusePending(ctx, row, lines);
       const currency = await functionalCurrency(ctx);
       let amount = 0n;
       for (const l of lines) {
         const oh = await onHandAt(ctx, row.locationId, l.itemId, currency.asset);
         const diff = toUnits(l.countedQuantity ?? '0', l.itemId) - oh.units;
+        await setDifference(ctx, row.id, l.itemId, diff);
         const abs = diff < 0n ? -diff : diff;
-        if (oh.units > 0n) amount += mulDivHalfEven(oh.value, abs, oh.units);
+        // Valued as `postCount` posts it: found stock with a unit cost, at that cost.
+        if (diff > 0n && l.unitCost !== null) {
+          amount += valueOf(fromUnits(abs), l.unitCost, currency.precision);
+        } else if (oh.units > 0n) {
+          amount += mulDivHalfEven(oh.value, abs, oh.units);
+        }
       }
+      const { lines: measured } = await load(ctx, row.id);
       const reason = await runSubmissionChecks(ctx, {
         documentType: 'inventory.count',
         documentId: row.id,
@@ -354,9 +427,9 @@ export const countServices = {
           .set({ holdReason: reason, version: submitted.version + 1 })
           .where(eq(stockCount.id, row.id))
           .returning();
-        return present(held ?? submitted, lines);
+        return present(held ?? submitted, measured);
       }
-      return postCount(ctx, submitted, lines);
+      return postCount(ctx, submitted, measured);
     },
   }),
 
@@ -378,13 +451,18 @@ export const countServices = {
         entity: { type: 'inventory.count', id: row.id },
         data: { reason: input.reason ?? null },
       });
-      if (input.outcome === 'approved') return postCount(ctx, row, lines);
-      const [draft] = await ctx.tx
+      if (input.outcome === 'approved') return postCount(ctx, row, lines, true);
+      // Counted again, not resubmitted: the old figures predate anything that has moved since.
+      await ctx.tx
+        .update(stockCountLine)
+        .set({ countedQuantity: null, quantityDifference: null })
+        .where(eq(stockCountLine.stockCountId, row.id));
+      await ctx.tx
         .update(stockCount)
         .set({ status: 'draft', holdReason: input.reason ?? null, version: row.version + 1 })
-        .where(eq(stockCount.id, row.id))
-        .returning();
-      return present(draft ?? row, lines);
+        .where(eq(stockCount.id, row.id));
+      const c = await load(ctx, row.id);
+      return present(c.row, c.lines);
     },
   }),
 

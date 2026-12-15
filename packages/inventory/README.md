@@ -76,7 +76,15 @@ await api.onHand({ locationId: main.id }, ctx);
 - **Reservations:** `reserve` places a ledger hold, so other issues cannot take that stock. An
   issue line with `reservationId` consumes it; `releaseReservation` frees the rest.
 - **Counts:** `startCount` → `recordCount` → `submitCount` (submission checks may hold it,
-  `resumeCount` decides). Posting adjusts to the counted quantity at posting time.
+  `resumeCount` decides). Enter pending receipts and issues first, and submit right after
+  counting: `submitCount` fixes each line's difference (counted − on hand), and posting applies
+  it to whatever is on hand then. A movement made before the count but entered after submission
+  is therefore applied twice; reject such a count.
+  - While held, `getCount` shows the differences, and another count of the same item at that
+    location is refused (`INVENTORY_COUNT_PENDING`).
+  - Approval posts on the count's date, or on the date of a later movement of an item that
+    differs.
+  - Rejection clears the counted quantities: count again, then submit.
 - **Opening stock:** `importOpeningStock({ batchRef, date, lines })`, idempotent per batch.
 - **Revaluation:** `revalue({ locationId, postingDate, offsetAccount, lines: [{ itemId, value }] })`
   sets a new total value.

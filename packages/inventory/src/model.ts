@@ -74,6 +74,13 @@ export const InventoryVersionConflict = defineError<{ id: string }>('INVENTORY_V
   status: 409,
   message: 'Record {id} has changed since you loaded it. Reload it and try again.',
 });
+export const InventoryCountPending = defineError<{ itemId: string; stockCountId: string }>(
+  'INVENTORY_COUNT_PENDING',
+  {
+    status: 409,
+    message: 'Item {itemId} is on stock count {stockCountId}, which is waiting for approval.',
+  },
+);
 /** The code is unprefixed, like `PERIOD_CLOSED`. */
 export const StockBackdated = defineError<{
   locationId: string;

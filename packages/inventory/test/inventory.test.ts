@@ -1058,6 +1058,235 @@ describe('inventory: counts', () => {
   });
 });
 
+describe('inventory: held counts', () => {
+  interface Counted {
+    itemId: string;
+    countedQuantity: string;
+    unitCost?: string;
+  }
+
+  async function countOrg() {
+    const o = await newOrg();
+    await t.core.api.inventory.upsertReason(
+      { code: 'count', name: 'Stock count', direction: 'both' },
+      o.ctx,
+    );
+    return o;
+  }
+
+  /** 1,100 rice at 20.00, so a count of 400 removes 700 and is held. */
+  async function riceOrg() {
+    const o = await countOrg();
+    await receive(o, [{ itemId: o.rice, quantity: '1100', unitCost: '20' }]);
+    return o;
+  }
+
+  /** Starts and records a count dated 15 March; returns its id. */
+  async function count(o: Org, lines: Counted[], locationId = o.main) {
+    const c = await t.core.api.inventory.startCount(
+      {
+        locationId,
+        postingDate: '2026-03-15',
+        reasonCode: 'count',
+        itemIds: lines.map((l) => l.itemId),
+      },
+      o.ctx,
+    );
+    await t.core.api.inventory.recordCount({ stockCountId: c.id, lines }, o.ctx);
+    return c.id;
+  }
+
+  const submit = (o: Org, stockCountId: string) =>
+    t.core.api.inventory.submitCount({ stockCountId }, o.ctx);
+  const approve = (o: Org, stockCountId: string) =>
+    t.core.api.inventory.resumeCount({ stockCountId, outcome: 'approved' }, o.ctx);
+  const reject = (o: Org, stockCountId: string) =>
+    t.core.api.inventory.resumeCount({ stockCountId, outcome: 'rejected' }, o.ctx);
+  const read = (o: Org, stockCountId: string) =>
+    t.core.api.inventory.getCount({ stockCountId }, o.ctx);
+  const rice400 = (o: Org) => [{ itemId: o.rice, countedQuantity: '400' }];
+
+  it('applies the difference found at submission after an issue', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    const held = await submit(o, id);
+    expect(held).toMatchObject({ status: 'submitted', holdReason: 'large' });
+    expect(held.lines[0]?.difference).toBe('-700.000000');
+    expect((await read(o, id)).lines[0]?.difference).toBe('-700.000000');
+    const listed = await t.core.api.inventory.listCounts({ status: 'submitted' }, o.ctx);
+    expect(listed[0]?.lines[0]?.difference).toBe('-700.000000');
+    await issue(o, [{ itemId: o.rice, quantity: '10' }], { date: '2026-03-15' });
+    expect((await approve(o, id)).status).toBe('posted');
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '390.000000', value: 780_000n });
+    await reconciled(o);
+  });
+
+  it('applies the difference found at submission after a receipt', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    await submit(o, id);
+    await receive(o, [{ itemId: o.rice, quantity: '50', unitCost: '20' }], '2026-03-15');
+    await approve(o, id);
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '450.000000', value: 900_000n });
+    await reconciled(o);
+  });
+
+  it('stays submitted when less stock is left than the count removes', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    await submit(o, id);
+    await issue(o, [{ itemId: o.rice, quantity: '500' }], { date: '2026-03-15' });
+    await expect(approve(o, id)).rejects.toMatchObject({ code: 'INVENTORY_INSUFFICIENT_STOCK' });
+    expect((await read(o, id)).status).toBe('submitted');
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '600.000000' });
+  });
+
+  it('measures at approval a count held with no stored difference', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    await submit(o, id);
+    // As an earlier version left it.
+    await t.db.execute(
+      sql`UPDATE cb_inventory.stock_count_line SET quantity_difference = NULL WHERE stock_count_id = ${id}`,
+    );
+    await issue(o, [{ itemId: o.rice, quantity: '10' }], { date: '2026-03-15' });
+    const posted = await approve(o, id);
+    expect(posted.lines[0]?.difference).toBe('-690.000000');
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '400.000000' });
+  });
+
+  it('asks for a recount after a rejection', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    await submit(o, id);
+    const rejected = await reject(o, id);
+    expect(rejected.status).toBe('draft');
+    expect(rejected.lines[0]).toMatchObject({ countedQuantity: null, difference: null });
+    expect((await read(o, id)).lines[0]).toMatchObject({
+      countedQuantity: null,
+      difference: null,
+    });
+    await expect(submit(o, id)).rejects.toMatchObject({
+      code: 'INVENTORY_INVALID',
+      params: { reason: 'uncounted_lines' },
+    });
+    await issue(o, [{ itemId: o.rice, quantity: '10' }], { date: '2026-03-15' });
+    await t.core.api.inventory.recordCount(
+      { stockCountId: id, lines: [{ itemId: o.rice, countedQuantity: '390' }] },
+      o.ctx,
+    );
+    expect((await submit(o, id)).lines[0]?.difference).toBe('-700.000000');
+    await approve(o, id);
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '390.000000' });
+    await reconciled(o);
+  });
+
+  it('values found stock at its unit cost for the approval check', async () => {
+    const o = await countOrg();
+    // Nothing on hand: 100 × 200.00 is over the limit.
+    const none = await count(o, [{ itemId: o.flour, countedQuantity: '100', unitCost: '200' }]);
+    expect(await submit(o, none)).toMatchObject({ status: 'submitted', holdReason: 'large' });
+    // One on hand at 1.00, but the found one is worth 20,000.00.
+    await receive(o, [{ itemId: o.rice, quantity: '1', unitCost: '1' }]);
+    const some = await count(o, [{ itemId: o.rice, countedQuantity: '2', unitCost: '20000' }]);
+    expect(await submit(o, some)).toMatchObject({ status: 'submitted', holdReason: 'large' });
+  });
+
+  it('posts on the date of a later movement', async () => {
+    const o = await riceOrg();
+    const id = await count(o, rice400(o));
+    await submit(o, id);
+    await issue(o, [{ itemId: o.rice, quantity: '10' }], { date: '2026-03-16' });
+    const posted = await approve(o, id);
+    expect(posted.postingDate).toBe('2026-03-15');
+    const loss = await t.core.api.inventory.getMovement(
+      { movementId: posted.lossMovementId ?? '' },
+      o.ctx,
+    );
+    expect(loss).toMatchObject({ postingDate: '2026-03-16', backdated: false });
+    const movements = await t.core.api.inventory.listMovements({ locationId: o.main }, o.ctx);
+    expect(movements.filter((m) => m.kind === 'revaluation')).toHaveLength(0);
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '390.000000' });
+    await reconciled(o);
+  });
+
+  it('holds back a later-dated issue until the whole count has posted', async () => {
+    const o = await riceOrg();
+    // A gain posts before the loss, so the loss's item is free unless the count locks it first.
+    const id = await count(o, [
+      ...rice400(o),
+      { itemId: o.flour, countedQuantity: '5', unitCost: '1' },
+    ]);
+    await submit(o, id);
+    await t.db.execute(
+      sql.raw(`CREATE FUNCTION slow_count_gain() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN PERFORM pg_sleep(1); RETURN NEW; END $$`),
+    );
+    await t.db.execute(
+      sql.raw(`CREATE TRIGGER slow_count_gain AFTER INSERT ON cb_inventory.movement FOR EACH ROW
+        WHEN (NEW.source_type = 'inventory.count' AND NEW.direction = 'in')
+        EXECUTE FUNCTION slow_count_gain()`),
+    );
+    try {
+      const approval = approve(o, id);
+      await new Promise((done) => setTimeout(done, 300));
+      const later = issue(o, [{ itemId: o.rice, quantity: '10' }], { date: '2026-03-16' });
+      const results = await Promise.allSettled([approval, later]);
+      expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
+    } finally {
+      await t.db.execute(sql.raw('DROP FUNCTION slow_count_gain() CASCADE'));
+    }
+    expect(await onHand(o, o.rice)).toMatchObject({ quantity: '390.000000' });
+    await reconciled(o);
+  });
+
+  it('still refuses a backdated count that posts on submission', async () => {
+    const o = await countOrg();
+    await receive(o, [{ itemId: o.rice, quantity: '10', unitCost: '1' }], '2026-03-20');
+    const id = await count(o, [{ itemId: o.rice, countedQuantity: '9' }]);
+    await expect(submit(o, id)).rejects.toMatchObject({ code: 'STOCK_BACKDATED' });
+  });
+
+  it('allows one pending count per item and location', async () => {
+    const o = await riceOrg();
+    await receive(o, [{ itemId: o.rice, quantity: '10', unitCost: '1' }], '2026-03-01', o.south);
+    await receive(o, [{ itemId: o.flour, quantity: '10', unitCost: '1' }]);
+    const first = await count(o, rice400(o));
+    await submit(o, first);
+    // It would post at once, and is refused all the same.
+    const second = await count(o, [{ itemId: o.rice, countedQuantity: '1099' }]);
+    await expect(submit(o, second)).rejects.toMatchObject({
+      code: 'INVENTORY_COUNT_PENDING',
+      params: { itemId: o.rice, stockCountId: first },
+    });
+    expect(await read(o, second)).toMatchObject({ status: 'draft', number: null });
+    const elsewhere = await count(o, [{ itemId: o.rice, countedQuantity: '9' }], o.south);
+    expect((await submit(o, elsewhere)).status).toBe('posted');
+    const other = await count(o, [{ itemId: o.flour, countedQuantity: '9' }]);
+    expect((await submit(o, other)).status).toBe('posted');
+    await reject(o, first);
+    expect((await submit(o, second)).status).toBe('posted');
+  });
+
+  it('frees the items of a cancelled count', async () => {
+    const o = await riceOrg();
+    const first = await count(o, rice400(o));
+    await submit(o, first);
+    await t.core.api.inventory.cancelCount({ stockCountId: first }, o.ctx);
+    const second = await count(o, rice400(o));
+    expect((await submit(o, second)).status).toBe('submitted');
+  });
+
+  it('holds only one of two counts submitted at once', async () => {
+    const o = await riceOrg();
+    const ids = [await count(o, rice400(o)), await count(o, rice400(o))];
+    const results = await Promise.allSettled(ids.map((id) => submit(o, id)));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const failed = results.find((r) => r.status === 'rejected');
+    expect(failed?.reason).toMatchObject({ code: 'INVENTORY_COUNT_PENDING' });
+  });
+});
+
 describe('inventory: backdating', () => {
   async function corrections(movementId: string): Promise<bigint[]> {
     const rows = await t.db.execute<{ delta: string }>(
