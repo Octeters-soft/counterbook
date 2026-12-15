@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "counterbook": "workspace:*",
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "^1.0.0-rc.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
