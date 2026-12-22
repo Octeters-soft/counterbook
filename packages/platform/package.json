@@ -79,7 +79,7 @@
     "@counterbook/test-utils": "workspace:*",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.31",
     "drizzle-kit": "^0.31.11",
     "fast-check": "^4.11.0",
     "pg": "^8.23.1",
@@ -105,7 +105,7 @@
   },
   "peerDependencies": {
     "@counterbook/accounting": "workspace:*",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4 || ^1.0.0-rc.6"
   },
   "peerDependenciesMeta": {

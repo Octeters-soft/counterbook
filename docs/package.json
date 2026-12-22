@@ -12,7 +12,7 @@
     "docs:dev": "pnpm docs:api && vitepress dev"
   },
   "dependencies": {
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.31",
     "counterbook": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
