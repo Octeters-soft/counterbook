@@ -231,7 +231,7 @@
     "@counterbook/test-utils": "workspace:*"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.30"
+    "better-auth": "^1.7.31"
   },
   "peerDependenciesMeta": {
     "better-auth": {
@@ -239,7 +239,7 @@
     }
   },
   "devDependencies": {
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.31",
     "@types/node": "^24.19.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
