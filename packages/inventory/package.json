@@ -60,12 +60,12 @@
   "devDependencies": {
     "@counterbook/party": "workspace:*",
     "@counterbook/test-utils": "workspace:*",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "pg": "^8.23.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "drizzle-orm": "^0.45.4"
   },
